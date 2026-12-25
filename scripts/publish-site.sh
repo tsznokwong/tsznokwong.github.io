@@ -7,6 +7,8 @@
 # Env: SITE_REMOTE SITE_BRANCH, DEPLOY_TOKEN (for an https remote),
 #      WORK_DIR (optional: where to clone; kept afterwards)
 set -euo pipefail
+# The runner's own git config enables Git LFS, which a build could steer.
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 
 build=${1:?usage: publish-site.sh <build dir>}
 # A missing or empty build would wipe the live site.
@@ -14,7 +16,7 @@ if [ ! -s "$build/index.html" ]; then
   echo "No index.html in $build: nothing published" >&2
   exit 1
 fi
-build=$(cd "$build" && pwd)
+build=$(cd "$build" && pwd -P)
 # Copied over the clone, a .git/config could make git run its commands here,
 # beside the token. The build job runs dependency code, so don't trust it.
 if [ -n "$(find "$build" -name .git -print -quit)" ]; then

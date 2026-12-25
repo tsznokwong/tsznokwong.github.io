@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -100,6 +100,29 @@ describe("publish-site.sh", () => {
     expect(existsSync(ran)).toBe(false);
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain(".git");
+    expect(commits()).toBe(1);
+  });
+
+  // Git LFS registers a filter like this one on GitHub's runners, and a build
+  // could then switch it on with a .gitattributes.
+  it("runs no filter from the machine's git config", () => {
+    const ran = join(dir, "ran");
+    write(dir, { ".gitconfig": `[filter "x"]\n\tclean = "touch ${ran}; cat"\n` });
+    build({ "index.html": "new", ".gitattributes": "*.html filter=x\n" });
+    expect(publish().status).toBe(0);
+    expect(existsSync(ran)).toBe(false);
+    expect(git("-C", remote, "show", "main:index.html")).toBe("new");
+  });
+
+  it("checks for .git behind a build path that is a symlink", () => {
+    build({ "index.html": "new", ".git/config": "" });
+    symlinkSync(join(dir, "build"), join(dir, "link"));
+    const result = spawnSync("bash", [SCRIPT, join(dir, "link")], {
+      encoding: "utf8",
+      env: { ...env, SITE_REMOTE: remote, SITE_BRANCH: "main" },
+    });
+    expect(result.stderr).toContain(".git");
+    expect(result.status).not.toBe(0);
     expect(commits()).toBe(1);
   });
 

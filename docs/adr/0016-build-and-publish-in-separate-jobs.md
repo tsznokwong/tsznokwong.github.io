@@ -40,7 +40,8 @@ code. Dependabot still proposes updates to them.
   empty the site.
 - The build is untrusted input to the publish job. The script also refuses one
   that contains `.git`, because its config could make git run commands beside
-  the token.
+  the token, and ignores the runner's git config, whose Git LFS filter a build
+  could switch on.
 - The preview job still installs `wrangler` from npm beside the Cloudflare
   token. Its version is fixed, but not its dependencies.
 - `npm run deploy` still publishes from a laptop with the owner's own git
