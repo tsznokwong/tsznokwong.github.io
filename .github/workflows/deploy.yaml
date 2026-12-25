@@ -16,23 +16,14 @@ concurrency:
   group: deploy
   cancel-in-progress: false
 
-# `npm run deploy` rebuilds via predeploy, so the SHA must be set workflow-wide.
-env:
-  VITE_BUILD_SHA: ${{ github.sha }}
-
-# A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
-  # This workflow contains a single job called "deploy"
-  deploy:
-    # The type of runner that the job will run on
+  # No secrets here: npm ci and the build run dependency code. See docs/adr/0016.
+  build:
     runs-on: ubuntu-latest
-
-    # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
-      # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
       - uses: actions/checkout@v7
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -40,25 +31,50 @@ jobs:
           node-version-file: .nvmrc
           cache: 'npm'
 
-      - name: Setup Git
-        run: |
-          git config --global user.email "actions@users.noreply.github.com"
-          git config --global user.name "GitHub Actions"
-          git remote set-url origin https://tsznokwong:${{ secrets.DEPLOY_KEY }}@github.com/tsznokwong/tsznokwong.github.io.git
-
       - name: Install dependencies
         run: npm ci
 
       - name: Build
         run: npm run build
+        env:
+          VITE_BUILD_SHA: ${{ github.sha }}
 
-      - name: Deploy
-        run: npm run deploy
+      - name: Upload build
+        uses: actions/upload-artifact@v7
+        with:
+          name: site-build
+          path: build
+          if-no-files-found: error
+          retention-days: 1
 
-  # verify is skipped when deploy fails, and App-made merges send failure email
+  # Holds the deploy token on a fresh runner that never installs the project's
+  # dependencies. Its actions are pinned to commits.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+
+      - name: Download build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site-build
+          path: build
+
+      - name: Publish to main
+        run: bash scripts/publish-site.sh build
+        env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_KEY }}
+          SITE_REMOTE: https://github.com/${{ github.repository }}.git
+          SITE_BRANCH: main
+
+  # verify is skipped when build or deploy fails, and App-made merges send failure email
   # to the App, so without this a failed deploy after auto-merge goes unnoticed.
   notify:
-    needs: deploy
+    needs: [build, deploy]
     if: failure()
     runs-on: ubuntu-latest
     permissions:

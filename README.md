@@ -55,7 +55,7 @@ npm run preview
 ## 🌐 Deployment
 
 ### Automatic (via GitHub Actions)
-Push to `development` branch → GitHub Actions builds → Deploys to `main` branch → Live on GitHub Pages
+Push to `development` branch → GitHub Actions builds → a separate job publishes to `main` → Live on GitHub Pages
 
 ### Manual
 ```bash
