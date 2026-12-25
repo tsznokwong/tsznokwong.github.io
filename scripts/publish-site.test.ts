@@ -105,11 +105,15 @@ describe("publish-site.sh", () => {
 
   // Git LFS registers a filter like this one on GitHub's runners, and a build
   // could then switch it on with a .gitattributes.
-  it("runs no filter from the machine's git config", () => {
+  it.each([
+    ["global", ".gitconfig", {}],
+    ["system", "system.gitconfig", { GIT_CONFIG_NOSYSTEM: "0" }],
+  ])("runs no filter from the machine's %s git config", (_, file, extra) => {
     const ran = join(dir, "ran");
-    write(dir, { ".gitconfig": `[filter "x"]\n\tclean = "touch ${ran}; cat"\n` });
+    write(dir, { [file]: `[filter "x"]\n\tclean = "touch ${ran}; cat"\n` });
     build({ "index.html": "new", ".gitattributes": "*.html filter=x\n" });
-    expect(publish().status).toBe(0);
+    const result = publish({ GIT_CONFIG_SYSTEM: join(dir, "system.gitconfig"), ...extra });
+    expect(result.status).toBe(0);
     expect(existsSync(ran)).toBe(false);
     expect(git("-C", remote, "show", "main:index.html")).toBe("new");
   });
