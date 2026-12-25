@@ -45,7 +45,8 @@ jobs:
           name: site-build
           path: build
           if-no-files-found: error
-          retention-days: 1
+          # Long enough to re-run a failed publish without rebuilding.
+          retention-days: 7
 
   # Holds the deploy token on a fresh runner that never installs the project's
   # dependencies. Its actions are pinned to commits.

@@ -9,12 +9,18 @@
 set -euo pipefail
 
 build=${1:?usage: publish-site.sh <build dir>}
-# An empty or partial build would wipe the live site.
+# A missing or empty build would wipe the live site.
 if [ ! -s "$build/index.html" ]; then
   echo "No index.html in $build: nothing published" >&2
   exit 1
 fi
 build=$(cd "$build" && pwd)
+# Copied over the clone, a .git/config could make git run its commands here,
+# beside the token. The build job runs dependency code, so don't trust it.
+if [ -n "$(find "$build" -name .git -print -quit)" ]; then
+  echo "The build contains .git: nothing published" >&2
+  exit 1
+fi
 
 if [ -n "${DEPLOY_TOKEN:-}" ]; then
   auth=$(printf 'x-access-token:%s' "$DEPLOY_TOKEN" | base64 | tr -d '\n')

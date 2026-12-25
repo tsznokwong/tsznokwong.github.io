@@ -38,6 +38,11 @@ code. Dependabot still proposes updates to them.
   site was built twice in the same job.
 - The script refuses a build without an `index.html`, so a failed build can't
   empty the site.
+- The build is untrusted input to the publish job. The script also refuses one
+  that contains `.git`, because its config could make git run commands beside
+  the token.
+- The preview job still installs `wrangler` from npm beside the Cloudflare
+  token. Its version is fixed, but not its dependencies.
 - `npm run deploy` still publishes from a laptop with the owner's own git
   credentials.
 - `DEPLOY_KEY` should hold a fine-grained token for this repository only

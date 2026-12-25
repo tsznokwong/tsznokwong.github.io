@@ -91,6 +91,35 @@ describe("publish-site.sh", () => {
     expect(commits()).toBe(1);
   });
 
+  // Copied over the clone, a .git/config names commands that git then runs
+  // beside the token (core.fsmonitor, for one).
+  it.each([".git/config", "assets/.git/config"])("refuses a build that contains %s", (path) => {
+    const ran = join(dir, "ran");
+    build({ "index.html": "new", [path]: `[core]\n\tfsmonitor = "touch ${ran}; false"\n` });
+    const result = publish({ DEPLOY_TOKEN: "test-token-value" });
+    expect(existsSync(ran)).toBe(false);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain(".git");
+    expect(commits()).toBe(1);
+  });
+
+  it("gives git the token as a login header for GitHub only", () => {
+    build({ "index.html": "new" });
+    const real = spawnSync("bash", ["-c", "command -v git"], { encoding: "utf8", env }).stdout.trim();
+    const log = join(dir, "git.log");
+    write(dir, {
+      "bin/git": `#!/bin/sh\necho "$1 $GIT_CONFIG_COUNT $GIT_CONFIG_KEY_0=$GIT_CONFIG_VALUE_0" >> "${log}"\nexec "${real}" "$@"\n`,
+    });
+    spawnSync("chmod", ["+x", join(dir, "bin/git")]);
+    const result = publish({ DEPLOY_TOKEN: "abc", PATH: `${join(dir, "bin")}:${env.PATH}` });
+    expect(result.status).toBe(0);
+    const encoded = Buffer.from("x-access-token:abc").toString("base64");
+    const header = `1 http.https://github.com/.extraheader=AUTHORIZATION: basic ${encoded}`;
+    const calls = readFileSync(log, "utf8").split("\n");
+    expect(calls).toContain(`clone ${header}`);
+    expect(calls).toContain(`push ${header}`);
+  });
+
   it("fails when the push is refused", () => {
     const hook = join(remote, "hooks/pre-receive");
     write(remote, { "hooks/pre-receive": "#!/bin/sh\nexit 1\n" });
@@ -107,6 +136,7 @@ describe("publish-site.sh", () => {
     const result = publish({ DEPLOY_TOKEN: token, WORK_DIR: join(dir, "kept") });
     expect(result.status).toBe(0);
     // The mask line is how GitHub learns to hide the encoded form in logs.
+    expect(result.stdout).toContain(`::add-mask::${encoded}\n`);
     const printed = (result.stdout + result.stderr).replace(`::add-mask::${encoded}`, "");
     expect(printed).not.toContain(token);
     expect(printed).not.toContain(encoded);
