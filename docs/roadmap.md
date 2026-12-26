@@ -20,7 +20,7 @@ The agentic SDLC, designed in
 
 | What | Evidence | Scope |
 |---|---|---|
-| The journey and travel pages have no unit tests of their own; only the smoke tests open them | `src/containers/travel-page/travel-page.tsx`, `src/containers/journey-page/journey-page.tsx` | maintainer |
+| The home, journey and travel pages have no unit tests of their own | `src/containers/home-page/home-page.tsx`, `src/containers/travel-page/travel-page.tsx`, `src/containers/journey-page/journey-page.tsx` | maintainer |
 | Browser tests need a throwaway config in a cloud session. A setting for the browser's path would remove it | `playwright.config.ts` | owner |
 | `typescript` is listed in both `dependencies` and `devDependencies` | `package.json` | owner |
 | Vite warns that its config won't load under a future default, because the package isn't marked as ES modules | `vite.config.ts` | owner |

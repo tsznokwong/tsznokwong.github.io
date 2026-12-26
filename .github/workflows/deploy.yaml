@@ -66,6 +66,7 @@ jobs:
           path: build
 
       - name: Publish to main
+        id: publish
         run: bash scripts/publish-site.sh build
         env:
           # To set up or replace this token: docs/runbooks/deploy-key.md
@@ -74,8 +75,8 @@ jobs:
           SITE_BRANCH: main
 
       - name: Point to the token instructions
-        if: failure()
-        run: echo "::error::If publishing failed with a 401 or 403, replace DEPLOY_KEY by following docs/runbooks/deploy-key.md"
+        if: failure() && steps.publish.outcome == 'failure'
+        run: echo "::error::If git could not log in ('could not read Username') or got a 403, follow docs/runbooks/deploy-key.md to replace DEPLOY_KEY"
 
   # verify is skipped when build or deploy fails, and App-made merges send failure email
   # to the App, so without this a failed deploy after auto-merge goes unnoticed.

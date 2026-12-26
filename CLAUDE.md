@@ -45,7 +45,8 @@ build: never edit it by hand.
   never push to `development` or `main`, and never start a deploy by hand.
 - **Never weaken a test or a check to make it pass.**
 - **Secrets:** jobs that hold one never install or run dependency code, and
-  pin their actions to commits (ADR 0008, 0013, 0016). Never ask the owner to
+  pin their actions to commits (ADR 0008, 0013, 0016). The one exception is the
+  preview deploy, which installs `wrangler`. Never ask the owner to
   paste a token into a chat.
 
 ## Commands

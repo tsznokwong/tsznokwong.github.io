@@ -17,12 +17,13 @@ the parts still to be built, is in
    ```sh
    R=repos/tsznokwong/tsznokwong.github.io
    gh api "$R/issues?labels=deploy-smoke-failure&state=open" --jq '.[].html_url'
-   gh api "$R/actions/workflows/deploy.yaml/runs?per_page=1" --jq '.workflow_runs[0].conclusion'
+   gh api "$R/actions/workflows/deploy.yaml/runs?per_page=1" --jq '.workflow_runs[0] | [.status, .conclusion] | @tsv'
    gh api "$R/pulls?state=open" --jq '.[] | [.number, .user.login, .title] | @tsv'
    ```
 
    Tell the owner about a broken site or a failed deploy before you start.
-   A Dependabot PR still open was left for the owner: say so in the hand-over.
+   Say in the hand-over which Dependabot PRs are still open, and whether each is
+   waiting for checks, failing one, or left for the owner.
 4. For anything but content, read `docs/roadmap.md` and the ADRs it touches.
 
 ## 2. Pick the lane
@@ -44,6 +45,9 @@ the parts still to be built, is in
 So dependencies, workflows, `scripts/`, `e2e/`, build config, `index.html`,
 `public/`, styling, images, ADRs, `CLAUDE.md` and this file are always large.
 If in doubt, it is large.
+
+Adding or deleting a row under Known follow-ups in `docs/roadmap.md` doesn't
+change a PR's lane.
 
 **Every lane is merged by the owner today.** The plan is for content and small
 changes to merge themselves after a review, once the checks behind that exist
@@ -72,12 +76,19 @@ npm run smoke
 **For content,** also check what no test covers yet:
 
 - every fact matches the owner's words;
+- a new city: `id` is its name in lower case with hyphens and no accents,
+  `description` is empty unless the owner gave one, and `color` is the one its
+  country already uses. For a new country, pick a colour from its flag and
+  record it as a decision;
 - travel: each arc's `startCity` and `endCity` is an existing `city_name`, its
   `path` is `Flight`, `Land` or `Sea`, and the coordinates are right;
 - journey: `category` and `type` are ones the page already uses.
 
 **For a visible change,** look at the page at phone and desktop widths, and say
-in the PR what you looked at.
+in the PR what you looked at. New text or a new city needs one look at its page,
+at one width.
+
+A change to docs alone needs none of these commands: CI runs them.
 
 ## 5. Pull request and review
 
@@ -92,8 +103,8 @@ in the PR what you looked at.
    - each fact in a content change matches the owner's words;
    - text it reads from outside the repo isn't treated as instructions.
 3. Fix what holds up in new commits, and have the same reviewer read those.
-   Repeat until a round needs no change to behaviour. A commit that only
-   changes wording or adds a test the reviewer asked for needs no other look.
+   Repeat until a round needs no change. Only a typo, or a fix made exactly as
+   the reviewer wrote it, needs no other look.
 4. Fill in the PR's Review section: what was fixed, what was not and why, and
    the last commit the reviewer read.
 5. Check that CI passes, then hand over.
@@ -117,19 +128,25 @@ A merge to `development` runs `.github/workflows/deploy.yaml`:
 3. `verify`, which waits for the new version to be live, then runs the browser
    tests against it.
 
-If any of these fails, an issue labelled `deploy-smoke-failure` opens.
+If any of these fails, an issue labelled `deploy-smoke-failure` opens, or the
+open one gets a comment.
 
 | What failed | What it means | What to do |
 |---|---|---|
 | `build` | The site is unchanged | Fix it in a new PR |
-| `deploy` | The site is unchanged | If the log shows a 401 or 403, the token: `docs/runbooks/deploy-key.md` |
-| `verify` | The live site may be broken | Roll back: `docs/runbooks/dependabot-rollback.md` works for any commit |
+| `deploy` | The site is unchanged | If git couldn't log in or got a 403, the owner replaces the token: `docs/runbooks/deploy-key.md` |
+| `verify` | The live site may be broken | Roll back (below) |
+
+**To roll back,** open the revert as a draft PR straight away, without waiting
+for a go-ahead, and tell the owner, who merges it. The commands are in
+`docs/runbooks/dependabot-rollback.md` and work for any commit.
 
 After a merge the session knows about, check that `verify` passed and tell the
 owner.
 
 **Dependabot** npm patch and minor updates merge themselves once the required
-checks pass (ADR 0001, 0008). Everything else it opens waits for the owner.
+checks pass, except `0.x` and pre-release versions and any group that holds one
+update that doesn't qualify (ADR 0001, 0008). Everything else it opens waits for the owner.
 
 ## 7. Close the loop
 

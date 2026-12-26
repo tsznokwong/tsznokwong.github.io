@@ -8,8 +8,8 @@ Provenance: user-directed (roles, lanes and review); the details are autonomous
 
 Most changes here are written by Claude sessions, but the repo said nothing
 about how to make one. Rules lived in the owner's personal settings, which
-cloud sessions don't have. No PR recorded an independent review, and what a
-session noticed beyond its task was lost when it ended.
+cloud sessions don't have. Before #371, the PRs looked at recorded no independent
+review, and what a session noticed beyond its task was lost when it ended.
 
 The owner runs a written process on a private project and asked for one here,
 scaled to this repo. The design is
@@ -25,7 +25,7 @@ scaled to this repo. The design is
 - **Three lanes, content, small and large,** over one process for everything,
   because most requests only add data, and a design for a city is waste.
 - **A fresh, read-only reviewer agent reads every change,** including fixes
-  made after its first review.
+  made after its first review, except a typo or a fix the reviewer worded.
 - **The owner merges every lane for now,** over switching on automatic merging
   with the docs, because the checks it would rely on don't exist yet. Turning
   it on gets its own ADR.
