@@ -14,6 +14,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The commit rules read every commit of the PR.
+          fetch-depth: 0
 
       - name: Setup Node
         uses: actions/setup-node@v7
@@ -31,6 +34,15 @@ jobs:
         uses: docker://rhysd/actionlint:1.7.12
         with:
           args: -color
+
+      # A PR is checked out as a merge: its first parent is the base branch, its
+      # second the PR's own last commit.
+      - name: Check commits
+        if: github.event_name == 'pull_request'
+        run: npm run check:commits -- 'HEAD^1..HEAD^2'
+
+      - name: Lint
+        run: npm run lint
 
       - name: Run tests
         run: npm test
