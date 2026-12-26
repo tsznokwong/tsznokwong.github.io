@@ -34,6 +34,7 @@ describe("decide", () => {
     ["no required checks at all", { required: [] }, /required checks/],
     ["no review", { review: undefined }, /no agent review/],
     ["a review that asked for changes", { review: "changes needed" }, /asked for changes/],
+    ["wording the owner has to read", { review: "owner reads first" }, /owner reads the wording first/],
     ["a branch behind development", { behindBy: 2 }, /2 commits behind/],
     ["a broken site", { deployFailureOpen: true }, /deploy-smoke-failure/],
   ])("doesn't merge %s", (_, over, reason) => {
@@ -106,6 +107,14 @@ describe("evaluatePulls", () => {
   it("keeps an approval when the owner comments after it", async () => {
     const { get } = api([pull(7, "owner")], { "pulls/7/reviews?per_page=100": [review("approved"), review("x", { body: "Thanks" })] });
     expect((await evaluatePulls(get, "owner/site")).lines[0]).toMatch(/content: would merge/);
+  });
+
+  it("holds wording until a later review approves it", async () => {
+    const held = [review("approved"), review("owner reads first")];
+    const line = async (reviews: object[]) =>
+      (await evaluatePulls(api([pull(7, "owner")], { "pulls/7/reviews?per_page=100": reviews }).get, "owner/site")).lines[0];
+    expect(await line(held)).toMatch(/would wait: the owner reads the wording first \(/);
+    expect(await line([...held, review("approved")])).toMatch(/content: would merge/);
   });
 
   it("lets a later review overrule an approval", async () => {

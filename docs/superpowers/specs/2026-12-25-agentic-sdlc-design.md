@@ -167,7 +167,8 @@ copy, and doesn't check out or run the PR's code. It merges only if **all** of t
 2. The lane is content or small.
 3. Every required check passed on the head commit.
 4. An `agent-review: approved` review of that same commit is the newest one by
-   the owner's account.
+   the owner's account. Wording a session chose isn't approved until the owner has
+   read it, unless it only fixes grammar or spelling (ADR 0019).
 5. The branch isn't behind `development`.
 6. No `deploy-smoke-failure` issue is open.
 7. The repo variable `AGENT_AUTOMERGE` is `content` or `on`. This is the

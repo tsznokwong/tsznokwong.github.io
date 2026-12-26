@@ -3,8 +3,8 @@
 Status: accepted
 Date: 2026-12-26
 Provenance: user-directed (content and small changes are to merge themselves
-after a review, and the session posts its reviewer's verdict to start with); the
-other details are autonomous
+after a review, the session posts its reviewer's verdict to start with, and the
+owner reads wording a session chose); the other details are autonomous
 
 ## Context
 
@@ -36,6 +36,15 @@ branch rules let a workflow's token merge.
   public repos by default since 2026-12-02: its first run ended in
   `startup_failure`. Changed on 2026-12-26, over allowing that event in the
   repo's settings, because the block protects every other workflow too.
+- **Wording a session chose waits for the owner,** unless it only fixes grammar
+  or spelling. The dry run would have merged #378, a polish of the home page the
+  owner hadn't read. Asked about it on 2026-12-26, they said: "I prefer seeing it
+  before going live if anything greater than grammatical errors was made." This
+  is read as covering wording. A fact the owner gave, such as a new city, still
+  needs only their request, and so do the coordinates and colour a session looks
+  up for it. The reviewer
+  decides, through a third verdict, `agent-review: owner reads first`, over a
+  rule in the script, because a script can't tell grammar from meaning.
 - **It looks at every open PR on each run,** over working out which PR an event
   is about, because the events name it in different ways, or not at all.
 - **It runs only what is on `development`,** never a PR's copy, so a PR can't
