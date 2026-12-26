@@ -18,7 +18,7 @@ export const HomeRoute: RouteMeta = {
   title: "Home",
   path: "/",
   exactPath: true,
-  description: "Hello world, I'm Joshua! Welcome to my personal web.",
+  description: "Hello world, I'm Joshua! Welcome to my personal website.",
 };
 
 export const JourneyRoute: RouteMeta = {
