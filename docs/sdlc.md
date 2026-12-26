@@ -100,8 +100,8 @@ A change to docs alone needs none of these commands: CI runs them.
 
 1. Push, and open a **draft** PR with the template filled in. A preview link
    appears on it as **View deployment**.
-2. Give the whole diff to one fresh reviewer agent, with the owner's request
-   word for word. Tell it that the review is read-only: no edits, commits,
+2. Give the whole diff to one fresh reviewer agent, with the owner's request,
+   and any text they gave or picked since, word for word. Tell it that the review is read-only: no edits, commits,
    pushes or GitHub comments. It checks that:
    - the change does what was asked and nothing else;
    - the lane is right;
@@ -116,15 +116,17 @@ A change to docs alone needs none of these commands: CI runs them.
    exactly as the reviewer wrote it needs no other look. In a content or small
    change every commit does, because the next step approves one exact commit.
 4. Fill in the PR's Review section: what was fixed, what was not and why, and the
-   last commit the reviewer read. Put it in the PR's description.
+   last commit the reviewer read. Put it in the PR's description. If a session
+   chose any wording visitors see, show the exact text there too, before and
+   after, in every lane.
 5. For a content or small PR, post the reviewer's verdict as a PR review of the
    exact commit it read. The first line has to be one of these:
 
    | First line | When |
    |---|---|
-   | `agent-review: approved` | Nothing is left to change |
+   | `agent-review: approved` | Nothing is left to change, and the owner gave, picked or has read any new wording |
    | `agent-review: changes needed` | Something is |
-   | `agent-review: owner reads first` | Nothing is left to change, but a session chose some of the wording visitors see, and it does more than fix grammar or spelling |
+   | `agent-review: owner reads first` | Nothing is left to change, but a session chose or removed some of the wording visitors see, and it does more than fix grammar or spelling |
 
    ```sh
    gh api "repos/tsznokwong/tsznokwong.github.io/pulls/<number>/reviews" \
@@ -158,7 +160,8 @@ A change to docs alone needs none of these commands: CI runs them.
 
    Copy the PR's line into its Review section, tell the owner what it says, and
    ask if they agree. Add their answer beside it. Automatic merging is switched
-   on after three agreed reports in a row.
+   on after three agreed reports in a row. Each PR counts once, by its last report
+   before the merge. A disagreement restarts the count.
 7. Hand over.
 
 If the session can't start a subagent, say so in the PR. The owner's review

@@ -14,7 +14,7 @@
 
 ## Review
 
-<!-- What the reviewer agent found, what was fixed, what was not and why. Last commit it read: <sha>. For content and small: the dry run's line, and whether the owner agrees. Or: no reviewer, because <reason>. -->
+<!-- What the reviewer agent found, what was fixed, what was not and why. Any wording a session chose, before and after. Last commit it read: <sha>. For content and small: the dry run's line, and whether the owner agrees. Or: no reviewer, because <reason>. -->
 
 ## Decisions
 
