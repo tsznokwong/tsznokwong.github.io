@@ -28,8 +28,14 @@ branch rules let a workflow's token merge.
 - **The session posts its reviewer's verdict,** over an independent reviewer in
   GitHub Actions, which would need a secret in this repo. The owner chose this
   to start with. An independent one comes before small changes merge themselves.
-- **An edited PR description starts a report,** over a `pull_request_review`
-  trigger, because that one would run the PR's own copy of the workflow.
+- **A posted review starts a report through a second workflow,**
+  `agent-review-signal.yml`, which has no permissions and does nothing. When it
+  completes, the dry run starts from `development`. A `pull_request_review`
+  trigger on the dry run itself would run the PR's own copy.
+  The first version used `pull_request_target`, which GitHub has blocked in
+  public repos by default since 2026-12-02: its first run ended in
+  `startup_failure`. Changed on 2026-12-26, over allowing that event in the
+  repo's settings, because the block protects every other workflow too.
 - **It looks at every open PR on each run,** over working out which PR an event
   is about, because the events name it in different ways, or not at all.
 - **It runs only what is on `development`,** never a PR's copy, so a PR can't
