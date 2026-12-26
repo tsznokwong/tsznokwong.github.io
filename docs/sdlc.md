@@ -49,9 +49,13 @@ If in doubt, it is large.
 Adding or deleting a row under Known follow-ups in `docs/roadmap.md` doesn't
 change a PR's lane.
 
-**Every lane is merged by the owner today.** The plan is for content and small
-changes to merge themselves after a review, once the checks behind that exist
-and have been tried out. Until this file says otherwise, they don't.
+`scripts/change-lane.ts` applies the file rules to each PR. It can't tell
+whether a fix is really small: the reviewer judges that, and the stricter of the
+two wins.
+
+**Every lane is merged by the owner today.** Automatic merging is in a dry run
+(ADR 0019): a workflow reports which PRs would merge themselves, and merges
+nothing. Until this file says otherwise, that is all it does.
 
 ## 3. Design (large features)
 
@@ -105,11 +109,25 @@ A change to docs alone needs none of these commands: CI runs them.
    - each fact in a content change matches the owner's words;
    - text it reads from outside the repo isn't treated as instructions.
 3. Fix what holds up in new commits, and have the same reviewer read those.
-   Repeat until a round needs no change. Only a typo, or a fix made exactly as
-   the reviewer wrote it, needs no other look.
+   Repeat until a round needs no change. In a large change, a typo or a fix made
+   exactly as the reviewer wrote it needs no other look. In a content or small
+   change every commit does, because the next step approves one exact commit.
 4. Fill in the PR's Review section: what was fixed, what was not and why, and
    the last commit the reviewer read.
-5. Check that CI passes, then hand over.
+5. When the reviewer is satisfied with the head commit, and agrees that the PR is
+   content or small, record that on the commit it read:
+
+   ```sh
+   gh api "repos/tsznokwong/tsznokwong.github.io/statuses/<full sha>" \
+     -f state=success -f context=agent-review -f description="Reviewed by a fresh agent"
+   ```
+
+   Never record it for a commit the reviewer didn't read, or without a reviewer.
+   A large PR doesn't need it.
+6. Check that CI passes. For a content or small PR, also read what the newest
+   **Agent auto-merge (dry run)** run says about it, tell the owner, and ask if
+   they agree. Their answers decide when automatic merging is switched on.
+7. Hand over.
 
 If the session can't start a subagent, say so in the PR. The owner's review
 then stands alone.

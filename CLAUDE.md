@@ -87,8 +87,8 @@ publishes from the owner's machine: agents never run it.
 | `src/components/` | Shared parts, with their tests beside them |
 | `src/types/page-type/routes.ts` | The list of pages and their link-preview text (ADR 0010) |
 | `e2e/smoke.spec.ts` | Browser tests, run before a merge and against the live site |
-| `scripts/` | Build, preview, publish and Dependabot tooling, with tests |
-| `.github/workflows/` | CI, previews, deploy, live check, Dependabot auto-merge |
+| `scripts/` | Build, preview, publish, merge and check tooling, with tests |
+| `.github/workflows/` | CI, previews, deploy, live check, Dependabot auto-merge, the agent auto-merge dry run |
 | `docs/runbooks/` | Steps for the owner: rolling back, replacing the deploy token |
 | `docs/superpowers/` | Designs and plans of larger changes |
 

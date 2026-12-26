@@ -1,0 +1,41 @@
+# 0019. Automatic merging starts as a dry run
+
+Status: accepted
+Date: 2026-12-26
+Provenance: user-directed (content and small changes are to merge themselves
+after a review); the details are autonomous
+
+## Context
+
+The approved design lets content and small changes merge themselves. A mistake
+in that logic would put a change live unseen, and two things it relies on were
+unproven: that a cloud session can record a review on a commit, and that the
+branch rules let a workflow's token merge.
+
+## Decision
+
+- **Report only.** `.github/workflows/agent-automerge.yml` has read permissions
+  and no code that merges, over a switch that is off, because then no setting
+  can turn it on by accident.
+- **A script picks the lane** from the files a PR changes. Anything it doesn't
+  recognise is large.
+- **The review is a commit status,** `agent-review`, set by the owner's account
+  on the exact commit that was read. A later commit doesn't have it.
+- **It looks at every open PR on each run,** over working out which PR an event
+  is about, because the events name it in different ways, or not at all.
+- **It runs only what is on `development`,** never a PR's copy, so a PR can't
+  loosen the rules that judge it. It doesn't look into PRs by others or from
+  forks.
+- **It reads the required checks from the branch rules,** over a list in the
+  script, because the two would drift apart.
+
+## Consequences
+
+- The owner still merges everything. Switching on needs its own PR and ADR,
+  after three reports in a row that the owner agrees with.
+- The status shows which commit was approved, not that the review was
+  independent: the session that wrote the change records it.
+- Each report includes GitHub's own view of whether the PR could merge, which is
+  a hint about the branch rules. Only a real merge proves it.
+- For content and small changes, even a typo fixed after the review needs
+  another look.
