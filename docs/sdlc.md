@@ -78,7 +78,8 @@ npm run smoke
 - every fact matches the owner's words;
 - a new city: `id` is its name in lower case with hyphens and no accents,
   `description` is empty unless the owner gave one, and `color` is the one its
-  country already uses. For a new country, pick a colour from its flag and
+  country already uses (England, Scotland and Wales each have their own). For a
+  new country, pick a colour from its flag and
   record it as a decision;
 - travel: each arc's `startCity` and `endCity` is an existing `city_name`, its
   `path` is `Flight`, `Land` or `Sea`, and the coordinates are right;
@@ -134,11 +135,12 @@ open one gets a comment.
 | What failed | What it means | What to do |
 |---|---|---|
 | `build` | The site is unchanged | Fix it in a new PR |
-| `deploy` | The site is unchanged | If git couldn't log in or got a 403, the owner replaces the token: `docs/runbooks/deploy-key.md` |
+| `deploy` | The site is unchanged | If git couldn't log in or got a 403, the owner fixes the token: `docs/runbooks/deploy-key.md` |
 | `verify` | The live site may be broken | Roll back (below) |
 
-**To roll back,** open the revert as a draft PR straight away, without waiting
-for a go-ahead, and tell the owner, who merges it. The commands are in
+**To roll back,** check the run's log and the live site first, because `verify`
+can also fail when Pages is slow. If the site is broken, open the revert as a
+draft PR straight away, without waiting for a go-ahead, and tell the owner, who merges it. The commands are in
 `docs/runbooks/dependabot-rollback.md` and work for any commit.
 
 After a merge the session knows about, check that `verify` passed and tell the
