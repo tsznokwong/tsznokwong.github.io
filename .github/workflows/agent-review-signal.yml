@@ -6,7 +6,7 @@ name: Agent review signal
 # doesn't, pull_request_target, in public repos (ADR 0019).
 on:
   pull_request_review:
-    types: [submitted, dismissed]
+    types: [submitted]
   pull_request:
     types: [ready_for_review]
     branches: [development]

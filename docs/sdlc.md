@@ -129,9 +129,11 @@ A change to docs alone needs none of these commands: CI runs them.
    is satisfied with that commit and agrees with the lane. Never post a verdict
    for a commit it didn't read, or without a reviewer. The review is public and
    appears under the owner's name. A large PR doesn't need one. Posting it starts
-   the dry run.
+   the dry run. To change a verdict, post a new review instead of editing the old
+   one.
 6. Check that CI passes. For a content or small PR, also read the dry run's
-   report, once a run newer than that review has finished:
+   report, once a run newer than both that review and the last check has
+   finished:
 
    ```sh
    R=repos/tsznokwong/tsznokwong.github.io
