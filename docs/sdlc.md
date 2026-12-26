@@ -135,6 +135,9 @@ A change to docs alone needs none of these commands: CI runs them.
    gh api "$R/actions/jobs/$JOB/logs" | grep -E 'Z #[0-9]+'
    ```
 
+   If the line is missing or names another commit, look at the workflow's newest
+   run: it fails when a PR couldn't be read.
+
    Copy the PR's line into its Review section, tell the owner what it says, and
    ask if they agree. Add their answer beside it. Automatic merging is switched
    on after three agreed reports in a row.

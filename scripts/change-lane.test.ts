@@ -63,6 +63,7 @@ describe("changeLane", () => {
     ["code whose only test change adds nothing", [globe, file("src/utils/a.test.ts", { additions: 0 })], /no test/],
     ["a data file in a subfolder", [file("src/assets/data/old/x.json")], /old/],
     ["a data path inside another folder", [file("x/src/assets/data/a.json")], /x\/src/],
+    ["a code path inside another folder", [file("x/src/utils/a.ts"), globeTest], /x\/src/],
     ["a submodule", [file("src/utils/lib.ts", { status: "added", patch: "@@ -0,0 +1 @@\n+Subproject commit abc" }), globeTest], /submodule/],
     ["a roadmap edit GitHub sent no patch for", [travel, file("docs/roadmap.md", { patch: undefined })], /roadmap/],
     ["a renamed roadmap", [travel, { ...roadmap(`+${row}`), status: "renamed" }], /roadmap/],
