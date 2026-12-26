@@ -32,7 +32,8 @@ an auto-merged Dependabot update.
    the next deploy from `development` reintroduces the break.
 
 3. **Stop Dependabot reproposing the version.** In the same PR, add to
-   `.github/dependabot.yml` under the npm entry:
+   `.github/dependabot.yml` under the npm entry, with the commit message
+   `chore: ignore <package> <bad version>`:
 
    ```yaml
    ignore:

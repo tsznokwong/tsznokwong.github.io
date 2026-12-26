@@ -289,12 +289,12 @@ const GlobeComponent = (props: GlobeComponentProps) => {
                     4,
                     dots
                 );
-                markers.forEach((marker) =>
+                markers.forEach((marker) => {
                     marker.classList.toggle(
                         "globe-marker--label-hidden",
                         !visible.has(marker.dataset.id ?? "")
-                    )
-                );
+                    );
+                });
             });
         });
     }, []);

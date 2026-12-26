@@ -68,22 +68,23 @@ preview link. Get a yes before building the rest.
 Run these on the commit you are about to push, and say what they showed:
 
 ```sh
-npm test
-npm run build      # includes the type check
-npm run smoke
+npm run check          # lint, unit tests, type check, build
+npm run check:commits  # commit messages, and a test with each feat or fix
+npm run smoke          # after check, which builds the site
 ```
 
-**For content,** also check what no test covers yet:
+**For content,** the tests catch a misspelt city, a coordinate out of range, a
+wrong colour format, a repeated arc, an unknown type and a misspelt field. Also
+check what they can't:
 
 - every fact matches the owner's words;
 - a new city: `id` is its name in lower case with hyphens and no accents,
   `description` is empty unless the owner gave one, and `color` is the one its
   country already uses (England, Scotland and Wales each have their own). For a
-  new country, pick a colour from its flag and
-  record it as a decision;
-- travel: each arc's `startCity` and `endCity` is an existing `city_name`, its
-  `path` is `Flight`, `Land` or `Sea`, and the coordinates are right;
-- journey: `category` and `type` are ones the page already uses.
+  new country, pick a colour from its flag and record it as a decision;
+- travel: the coordinates are the city's own, and `path` is how the owner
+  travelled;
+- home: no test reads `home-page.json`, so check its field names too.
 
 **For a visible change,** look at the page at phone and desktop widths, and say
 in the PR what you looked at. New text or a new city needs one look at its page,
@@ -113,7 +114,8 @@ A change to docs alone needs none of these commands: CI runs them.
 If the session can't start a subagent, say so in the PR. The owner's review
 then stands alone.
 
-**CI on a PR:** `test` (registry signatures, workflow lint, unit tests, build),
+**CI on a PR:** `test` (registry signatures, workflow lint,
+commit rules, lint, unit tests, build),
 `smoke`, CodeQL and Socket have to pass before GitHub allows a merge. The
 preview build is not required.
 

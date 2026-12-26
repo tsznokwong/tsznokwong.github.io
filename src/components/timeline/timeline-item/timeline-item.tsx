@@ -179,7 +179,7 @@ const TimelineContent = (props: TimelineItemProps) => {
   };
 
   switch (props.category) {
-    case "normal":
+    case "normal": {
       const {
         title,
         subtitle,
@@ -222,6 +222,7 @@ const TimelineContent = (props: TimelineItemProps) => {
             {highlights &&
               highlights.map(({ title, subtitle }, index) => (
                 <Box
+                  // biome-ignore lint/suspicious/noArrayIndexKey: the list comes from a data file and never changes order
                   key={`highlight_${index}`}
                   sx={highlightRowSx}
                 >
@@ -266,6 +267,7 @@ const TimelineContent = (props: TimelineItemProps) => {
           </CardActions>
         </Card>
       );
+    }
     default:
       return <Box sx={yearstampContentSx} />;
   }

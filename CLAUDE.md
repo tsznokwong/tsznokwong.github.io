@@ -31,7 +31,8 @@ build: never edit it by hand.
 - **Test first for anything with logic.** Write the test, watch it fail, then
   implement. Config, docs, styling and JSON data are exempt: check those by
   running them. Any other skip is a commit line:
-  `[auto] no test over <test> because <reason>`.
+  `[auto] no test over <test> because <reason>`. CI asks for one or the other
+  on every `feat` and `fix` that changes code.
 - **Conventional Commits:** `<type>[(scope)]: <subject>`. Each decision goes in
   the body on one line, `[user|auto] X over Y because Z`. A decision is a
   choice a reviewer could have made differently and would want to find later.
@@ -54,10 +55,11 @@ build: never edit it by hand.
 ```sh
 npm ci               # install
 npm run dev          # dev server on port 3000
-npx tsc --noEmit     # type check
-npm test             # unit tests
-npm run build        # type check, then build into build/
-npm run smoke        # browser tests against build/, so build first
+npm run check        # lint, unit tests, type check and build. Run before pushing
+npm run check:commits  # this branch's commits against the rules above
+npm run smoke        # browser tests against build/, so check or build first
+npm test             # unit tests alone
+npx tsc --noEmit     # type check alone
 ```
 
 In a cloud session, `npm run smoke` can fail with "Executable doesn't exist",
@@ -73,8 +75,8 @@ EOF
 npx playwright test -c pw.tmp.config.ts --trace off; rm pw.tmp.config.ts
 ```
 
-There is no linter yet (`docs/roadmap.md`). `npm run deploy` publishes from the
-owner's machine: agents never run it.
+The linter is Biome, and only its errors fail (ADR 0018). `npm run deploy`
+publishes from the owner's machine: agents never run it.
 
 ## Where things are
 
@@ -93,9 +95,10 @@ owner's machine: agents never run it.
 ## Easy to get wrong
 
 - In `travel-page.json`, an arc names its cities by `city_name`, not `id`. A
-  name that matches no city makes the arc disappear, and no check fails.
+  name that matches no city makes the arc disappear. Only
+  `scripts/page-data.test.ts` notices.
 - The pages cast the JSON with `as`, so the type check doesn't catch a wrong
-  field in it.
+  field in it. That test covers travel and journey, not `home-page.json`.
 - `/travel` is the only page that may load three.js. A smoke test caps what the
   home page downloads.
 - `three` and `react-globe.gl` have to agree on a version (ADR 0015).
