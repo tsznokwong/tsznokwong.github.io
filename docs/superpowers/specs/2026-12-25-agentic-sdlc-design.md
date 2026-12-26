@@ -1,7 +1,7 @@
 # Agentic SDLC for the website: design
 
 Date: 2026-12-25
-Status: approved by the owner on 2026-12-25; delivery in progress
+Status: approved by the owner on 2026-12-25; PRs 1 and 2 delivered
 Size: large (process, CI and merge rules), delivered as six PRs
 
 ## Intent
@@ -75,7 +75,8 @@ does that. A small change must also:
 - stay in one area, and show visitors nothing new beyond the fix;
 - add no dependency, public interface, rule or process step.
 
-If either the script or the reviewer says large, it is large.
+If either the script or the reviewer says large, it is large. The script ignores
+a change that only adds or deletes Known follow-ups rows in `docs/roadmap.md`.
 
 **Tried on history.** These file rules, run on the 37 owner PRs merged in 2026,
 give 4 content, 2 small and 31 large. Both small ones only touched the README.
