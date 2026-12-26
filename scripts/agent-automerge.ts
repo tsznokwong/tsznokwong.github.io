@@ -1,0 +1,157 @@
+import { appendFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+
+import { apiUrl } from "./api-url.ts";
+import { type ChangedFile, changeLane, type Lane } from "./change-lane.ts";
+
+// Dry run (ADR 0019): says what would merge itself, and merges nothing.
+
+type RequiredCheck = { context: string; integration_id?: number };
+type CheckRun = { name: string; app: { id: number }; conclusion: string | null };
+
+export type Facts = {
+  owner: string;
+  draft: boolean;
+  files: ChangedFile[];
+  changedFiles: number;
+  behindBy: number;
+  required: RequiredCheck[];
+  checkRuns: CheckRun[];
+  review?: { state: string; creator: string };
+  deployFailureOpen: boolean;
+};
+
+export type Decision = { lane: Lane; blockers: string[]; draft: boolean };
+
+export const REVIEW_CONTEXT = "agent-review";
+const FAILURE_LABEL = "deploy-smoke-failure";
+
+const reviewBlocker = ({ review, owner }: Facts): string | undefined => {
+  if (!review) return "this commit is not reviewed";
+  if (review.creator !== owner) return `the review was set by ${review.creator}`;
+  if (review.state !== "success") return `the review is ${review.state}`;
+  return undefined;
+};
+
+export const decide = (facts: Facts): Decision => {
+  const { files, changedFiles, required, checkRuns, behindBy } = facts;
+  const { lane, reasons } = changeLane(files);
+  const blockers: string[] = [];
+  if (files.length !== changedFiles) {
+    blockers.push(`GitHub listed only ${files.length} of ${changedFiles} files`);
+  }
+  if (lane === "large") blockers.push(`large, so the owner merges it (${reasons.join("; ")})`);
+  if (required.length === 0) blockers.push("found no required checks");
+  for (const { context, integration_id } of required) {
+    const runs = checkRuns.filter(({ name, app }) => name === context && app.id === integration_id);
+    if (runs.length === 0 || runs.some(({ conclusion }) => conclusion !== "success")) {
+      blockers.push(`check "${context}" has not passed`);
+    }
+  }
+  const review = reviewBlocker(facts);
+  if (review) blockers.push(review);
+  if (behindBy > 0) blockers.push(`${behindBy} commits behind development`);
+  if (facts.deployFailureOpen) blockers.push(`a ${FAILURE_LABEL} issue is open`);
+  return { lane, blockers, draft: facts.draft };
+};
+
+export const reportLine = (number: number, { lane, blockers, draft }: Decision): string => {
+  const verdict =
+    blockers.length > 0
+      ? `would wait: ${blockers.join("; ")}`
+      : `would merge${draft ? " once marked ready" : ""}`;
+  return `#${number} ${lane}: ${verdict}`;
+};
+
+// `path` is relative to the repository's endpoint.
+export type GitHubGet = (path: string) => Promise<unknown>;
+
+type Pull = {
+  number: number;
+  user: { login: string };
+  head: { sha: string; repo: { full_name: string } | null };
+};
+type PullDetail = { draft: boolean; changed_files: number; mergeable_state: string };
+type Rule = { type: string; parameters?: { required_status_checks?: RequiredCheck[] } };
+type Status = { context: string; state: string; creator: { login: string } | null };
+
+const pullFacts = async (get: GitHubGet, { number, head }: Pull) => {
+  const [detail, files, compare, checks, statuses] = await Promise.all([
+    get(`pulls/${number}`) as Promise<PullDetail>,
+    get(`pulls/${number}/files?per_page=100`) as Promise<ChangedFile[]>,
+    get(`compare/development...${head.sha}?per_page=1`) as Promise<{ behind_by: number }>,
+    get(`commits/${head.sha}/check-runs?per_page=100`) as Promise<{ total_count: number; check_runs: CheckRun[] }>,
+    get(`commits/${head.sha}/statuses?per_page=100`) as Promise<Status[]>,
+  ]);
+  if (checks.total_count !== checks.check_runs.length) {
+    throw new Error(`GitHub listed only ${checks.check_runs.length} of ${checks.total_count} checks`);
+  }
+  // Newest first.
+  const review = statuses.find(({ context }) => context === REVIEW_CONTEXT);
+  return {
+    mergeableState: detail.mergeable_state,
+    draft: detail.draft,
+    files,
+    changedFiles: detail.changed_files,
+    behindBy: compare.behind_by,
+    checkRuns: checks.check_runs,
+    review: review && { state: review.state, creator: review.creator?.login ?? "nobody" },
+  };
+};
+
+export const evaluatePulls = async (
+  get: GitHubGet,
+  repository: string,
+): Promise<{ lines: string[]; failed: boolean }> => {
+  const owner = repository.split("/")[0];
+  const [pulls, rules, failures] = await Promise.all([
+    get("pulls?state=open&base=development&per_page=100") as Promise<Pull[]>,
+    get("rules/branches/development") as Promise<Rule[]>,
+    get(`issues?labels=${FAILURE_LABEL}&state=open&per_page=1`) as Promise<unknown[]>,
+  ]);
+  const required = rules.flatMap(({ parameters }) => parameters?.required_status_checks ?? []);
+  const lines: string[] = [];
+  let failed = false;
+  for (const pull of pulls) {
+    if (pull.user.login !== owner || pull.head.repo?.full_name !== repository) {
+      lines.push(`#${pull.number}: left alone, not the owner's PR from this repo`);
+      continue;
+    }
+    try {
+      const { mergeableState, ...facts } = await pullFacts(get, pull);
+      const decision = decide({ ...facts, owner, required, deployFailureOpen: failures.length > 0 });
+      // Printed to learn whether the branch rules would let this token merge.
+      lines.push(`${reportLine(pull.number, decision)} (GitHub says: ${mergeableState})`);
+    } catch (error) {
+      failed = true;
+      lines.push(`#${pull.number}: could not be read: ${String(error)}`);
+    }
+  }
+  return { lines: lines.length > 0 ? lines : ["No open PRs."], failed };
+};
+
+const main = async (): Promise<void> => {
+  const { GITHUB_REPOSITORY: repository, GITHUB_TOKEN: token, GITHUB_STEP_SUMMARY: summary } = process.env;
+  if (!repository || !token) throw new Error("GITHUB_REPOSITORY and GITHUB_TOKEN have to be set");
+  const get: GitHubGet = async (path) => {
+    const response = await fetch(apiUrl(`https://api.github.com/repos/${repository}`, path), {
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" },
+    });
+    if (!response.ok) throw new Error(`GitHub answered ${response.status} for ${path}`);
+    return response.json();
+  };
+  const { lines, failed } = await evaluatePulls(get, repository);
+  console.log(lines.join("\n"));
+  if (summary) {
+    const list = lines.map((line) => `- ${line}`).join("\n");
+    appendFileSync(summary, `### Dry run: nothing is merged\n\n${list}\n`);
+  }
+  if (failed) process.exitCode = 1;
+};
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((error: unknown) => {
+    console.error(String(error));
+    process.exitCode = 1;
+  });
+}

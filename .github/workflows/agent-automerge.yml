@@ -1,0 +1,47 @@
+name: Agent auto-merge (dry run)
+
+# Reports which of the owner's PRs would merge themselves, and merges nothing
+# (ADR 0019). Every trigger here runs the workflow and scripts on development,
+# never a PR's copy.
+on:
+  status:
+  workflow_run:
+    workflows: [Tests, CodeQL Advanced]
+    types: [completed]
+  pull_request_target:
+    types: [ready_for_review]
+    branches: [development]
+  workflow_dispatch:
+
+permissions:
+  checks: read
+  contents: read
+  issues: read
+  pull-requests: read
+  statuses: read
+
+concurrency:
+  group: agent-automerge
+
+jobs:
+  report:
+    if: >-
+      (github.event_name != 'status' || github.event.context == 'agent-review') &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request')
+    runs-on: ubuntu-latest
+    steps:
+      # No npm ci: the script needs only Node.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: development
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Report what would merge
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/agent-automerge.ts
