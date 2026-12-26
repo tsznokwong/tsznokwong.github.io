@@ -9,29 +9,25 @@ import { type ChangedFile, changeLane, type Lane } from "./change-lane.ts";
 type RequiredCheck = { context: string; integration_id?: number };
 type CheckRun = { name: string; app: { id: number }; conclusion: string | null };
 
+type Verdict = "approved" | "changes needed";
+
 export type Facts = {
-  owner: string;
   draft: boolean;
   files: ChangedFile[];
   changedFiles: number;
   behindBy: number;
   required: RequiredCheck[];
   checkRuns: CheckRun[];
-  review?: { state: string; creator: string };
+  review?: Verdict;
   deployFailureOpen: boolean;
 };
 
 export type Decision = { lane: Lane; blockers: string[]; draft: boolean };
 
-export const REVIEW_CONTEXT = "agent-review";
+// The first line of the PR review a session posts (docs/sdlc.md §5). A commit
+// status would say it better, but cloud sessions can't set one (ADR 0019).
+const VERDICT = /^agent-review: (approved|changes needed)\r?(\n|$)/;
 const FAILURE_LABEL = "deploy-smoke-failure";
-
-const reviewBlocker = ({ review, owner }: Facts): string | undefined => {
-  if (!review) return "this commit is not reviewed";
-  if (review.creator !== owner) return `the review was set by ${review.creator}`;
-  if (review.state !== "success") return `the review is ${review.state}`;
-  return undefined;
-};
 
 export const decide = (facts: Facts): Decision => {
   const { files, changedFiles, required, checkRuns, behindBy } = facts;
@@ -48,8 +44,8 @@ export const decide = (facts: Facts): Decision => {
       blockers.push(`check "${context}" has not passed`);
     }
   }
-  const review = reviewBlocker(facts);
-  if (review) blockers.push(review);
+  if (!facts.review) blockers.push("this commit has no agent review");
+  if (facts.review === "changes needed") blockers.push("the agent review asked for changes");
   if (behindBy > 0) blockers.push(`${behindBy} commits behind development`);
   if (facts.deployFailureOpen) blockers.push(`a ${FAILURE_LABEL} issue is open`);
   return { lane, blockers, draft: facts.draft };
@@ -73,24 +69,31 @@ type Pull = {
 };
 type PullDetail = { head: { sha: string }; draft: boolean; changed_files: number; mergeable_state: string };
 type Rule = { type: string; parameters?: { required_status_checks?: RequiredCheck[] } };
-type Status = { context: string; state: string; creator: { login: string } | null };
+type Review = { user: { login: string } | null; state: string; commit_id: string | null; body: string | null };
 
-const pullFacts = async (get: GitHubGet, { number, head }: Pull) => {
-  const [files, compare, checks, statuses] = await Promise.all([
+// GitHub lists reviews oldest first, and keeps the commit each was written for.
+const newestVerdict = (reviews: Review[], owner: string, sha: string): Verdict | undefined =>
+  reviews
+    .filter(({ user, state, commit_id }) => user?.login === owner && state === "COMMENTED" && commit_id === sha)
+    .map(({ body }) => VERDICT.exec(body ?? "")?.[1] as Verdict | undefined)
+    .filter((verdict) => verdict !== undefined)
+    .pop();
+
+const pullFacts = async (get: GitHubGet, { number, head }: Pull, owner: string) => {
+  const [files, compare, checks, reviews] = await Promise.all([
     get(`pulls/${number}/files?per_page=100`) as Promise<ChangedFile[]>,
     get(`compare/development...${head.sha}?per_page=1`) as Promise<{ behind_by: number }>,
     get(`commits/${head.sha}/check-runs?per_page=100`) as Promise<{ total_count: number; check_runs: CheckRun[] }>,
-    get(`commits/${head.sha}/statuses?per_page=100`) as Promise<Status[]>,
+    get(`pulls/${number}/reviews?per_page=100`) as Promise<Review[]>,
   ]);
   if (checks.total_count !== checks.check_runs.length) {
     throw new Error(`GitHub listed only ${checks.check_runs.length} of ${checks.total_count} checks`);
   }
+  if (reviews.length === 100) throw new Error("it has too many reviews to read at once");
   // Read last: the files come from the PR, not from a commit, so a push in
   // between would mix one commit's files with another's review.
   const detail = (await get(`pulls/${number}`)) as PullDetail;
   if (detail.head.sha !== head.sha) throw new Error("it got a new commit meanwhile");
-  // Newest first.
-  const review = statuses.find(({ context }) => context === REVIEW_CONTEXT);
   return {
     mergeableState: detail.mergeable_state,
     draft: detail.draft,
@@ -98,7 +101,7 @@ const pullFacts = async (get: GitHubGet, { number, head }: Pull) => {
     changedFiles: detail.changed_files,
     behindBy: compare.behind_by,
     checkRuns: checks.check_runs,
-    review: review && { state: review.state, creator: review.creator?.login ?? "nobody" },
+    review: newestVerdict(reviews, owner, head.sha),
   };
 };
 
@@ -121,8 +124,8 @@ export const evaluatePulls = async (
       continue;
     }
     try {
-      const { mergeableState, ...facts } = await pullFacts(get, pull);
-      const decision = decide({ ...facts, owner, required, deployFailureOpen: failures.length > 0 });
+      const { mergeableState, ...facts } = await pullFacts(get, pull, owner);
+      const decision = decide({ ...facts, required, deployFailureOpen: failures.length > 0 });
       // Printed to learn whether the branch rules would let this token merge.
       lines.push(`${reportLine(pull.number, pull.head.sha, decision)} (GitHub says: ${mergeableState})`);
     } catch (error) {

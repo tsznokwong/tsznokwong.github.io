@@ -19,14 +19,21 @@ branch rules let a workflow's token merge.
   can turn it on by accident.
 - **A script picks the lane** from the files a PR changes. Anything it doesn't
   recognise is large.
-- **The review is a commit status,** `agent-review`, set by the owner's account
-  on the exact commit that was read. A later commit doesn't have it.
+- **The review is a PR review comment** whose first line is
+  `agent-review: approved`, posted by the owner's account for the exact commit
+  that was read, over the commit status in the design. A cloud session was
+  refused a status with a 403 and allowed a review (both tried on this change).
+  GitHub ties either to one commit, so a later commit has no approval.
+- **The session posts its reviewer's verdict,** over an independent reviewer in
+  GitHub Actions, which would need a secret in this repo. The owner chose this
+  to start with. An independent one comes before small changes merge themselves.
+- **An edited PR description starts a report,** over a `pull_request_review`
+  trigger, because that one would run the PR's own copy of the workflow.
 - **It looks at every open PR on each run,** over working out which PR an event
   is about, because the events name it in different ways, or not at all.
 - **It runs only what is on `development`,** never a PR's copy, so a PR can't
   loosen the rules that judge it. A manual run from another branch is skipped.
-  It doesn't look into PRs by others or from
-  forks.
+  It doesn't look into PRs by others or from forks.
 - **It reads the required checks from the branch rules,** over a list in the
   script, because the two would drift apart.
 
@@ -35,11 +42,7 @@ branch rules let a workflow's token merge.
 - The owner still merges everything. Switching on needs its own PR and ADR,
   after three reports in a row that the owner agrees with. Each PR's Review
   section records its report and the owner's answer.
-- **A cloud session can't set the status.** It was tried on this change and
-  refused with a 403. PRs from cloud sessions are reported as not reviewed, and
-  would wait for the owner. How such a session records a review has to be settled
-  before switching on.
-- The status shows which commit was approved, not that the review was
+- The review shows which commit was approved, not that the review was
   independent: the session that wrote the change records it.
 - Each report includes GitHub's own view of whether the PR could merge, which is
   a hint about the branch rules. Only a real merge proves it.

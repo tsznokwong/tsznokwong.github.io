@@ -6,14 +6,13 @@ const required = [{ context: "test", integration_id: 1 }, { context: "CodeQL", i
 const run = (name: string, app: number, conclusion: string | null = "success") => ({ name, app: { id: app }, conclusion });
 const data = { filename: "src/assets/data/travel-page.json", status: "modified", additions: 1, deletions: 0, patch: "+x" };
 const facts = (over: Partial<Facts> = {}): Facts => ({
-  owner: "owner",
   draft: false,
   files: [data],
   changedFiles: 1,
   behindBy: 0,
   required,
   checkRuns: [run("test", 1), run("CodeQL", 2)],
-  review: { state: "success", creator: "owner" },
+  review: "approved",
   deployFailureOpen: false,
   ...over,
 });
@@ -33,9 +32,8 @@ describe("decide", () => {
     ["a check of the same name from another app", { checkRuns: [run("test", 9), run("CodeQL", 2)] }, /test/],
     ["one failure among two runs of a check", { checkRuns: [run("test", 1), run("test", 1, "failure"), run("CodeQL", 2)] }, /test/],
     ["no required checks at all", { required: [] }, /required checks/],
-    ["no review", { review: undefined }, /not reviewed/],
-    ["a review that failed", { review: { state: "failure", creator: "owner" } }, /review is failure/],
-    ["a review set by someone else", { review: { state: "success", creator: "other" } }, /other/],
+    ["no review", { review: undefined }, /no agent review/],
+    ["a review that asked for changes", { review: "changes needed" }, /asked for changes/],
     ["a branch behind development", { behindBy: 2 }, /2 commits behind/],
     ["a broken site", { deployFailureOpen: true }, /deploy-smoke-failure/],
   ])("doesn't merge %s", (_, over, reason) => {
@@ -49,7 +47,7 @@ describe("reportLine", () => {
   it.each<[string, Partial<Facts>, RegExp]>([
     ["would merge", {}, /^#7 at aaaaaaa, content: would merge$/],
     ["is still a draft", { draft: true }, /^#7 at aaaaaaa, content: would merge once marked ready$/],
-    ["would wait", { behindBy: 1, review: undefined }, /^#7 at aaaaaaa, content: would wait: .*reviewed.*; .*behind/],
+    ["would wait", { behindBy: 1, review: undefined }, /^#7 at aaaaaaa, content: would wait: .*no agent review.*; .*behind/],
   ])("says when a PR %s", (_, over, line) => {
     expect(reportLine(7, "a".repeat(40), decide(facts(over)))).toMatch(line);
   });
@@ -59,6 +57,9 @@ describe("evaluatePulls", () => {
   const sha = "a".repeat(40);
   const pull = (number: number, login: string, repo = "owner/site") => ({
     number, user: { login }, head: { sha, repo: { full_name: repo } },
+  });
+  const review = (verdict: string, over: object = {}) => ({
+    user: { login: "owner" }, state: "COMMENTED", commit_id: sha, body: `agent-review: ${verdict}\r\n\nDetails.`, ...over,
   });
   const api = (pulls: object[], over: Record<string, unknown> = {}) => {
     const calls: string[] = [];
@@ -70,11 +71,7 @@ describe("evaluatePulls", () => {
       "pulls/7/files?per_page=100": [data],
       [`compare/development...${sha}?per_page=1`]: { behind_by: 0 },
       [`commits/${sha}/check-runs?per_page=100`]: { total_count: 2, check_runs: [run("test", 1), run("CodeQL", 2)] },
-      [`commits/${sha}/statuses?per_page=100`]: [
-        { context: "other", state: "failure", creator: { login: "owner" } },
-        { context: "agent-review", state: "success", creator: { login: "owner" } },
-        { context: "agent-review", state: "failure", creator: { login: "owner" } },
-      ],
+      "pulls/7/reviews?per_page=100": [review("changes needed"), review("approved")],
       ...over,
     };
     const get = async (path: string) => {
@@ -90,6 +87,30 @@ describe("evaluatePulls", () => {
     expect(await evaluatePulls(get, "owner/site")).toEqual({
       lines: ["#7 at aaaaaaa, content: would merge once marked ready (GitHub says: clean)"], failed: false,
     });
+  });
+
+  it.each<[string, object[]]>([
+    ["there is none", []],
+    ["it was for an earlier commit", [review("approved", { commit_id: "b".repeat(40) })]],
+    ["someone else wrote it", [review("approved", { user: { login: "someone" } })]],
+    ["its author's account is gone", [review("approved", { user: null })]],
+    ["it was dismissed", [review("approved", { state: "DISMISSED" })]],
+    ["it only mentions the words", [review("x", { body: "Not yet agent-review: approved" }), review("x", { body: "Hm.\nagent-review: approved" })]],
+    ["the verdict is unknown", [review("approved, mostly"), review("test")]],
+    ["it has no text", [review("x", { body: null })]],
+  ])("finds no agent review when %s", async (_, reviews) => {
+    const { get } = api([pull(7, "owner")], { "pulls/7/reviews?per_page=100": reviews });
+    expect((await evaluatePulls(get, "owner/site")).lines[0]).toMatch(/would wait: this commit has no agent review \(/);
+  });
+
+  it("lets a later review overrule an approval", async () => {
+    const { get } = api([pull(7, "owner")], { "pulls/7/reviews?per_page=100": [review("approved"), review("changes needed")] });
+    expect((await evaluatePulls(get, "owner/site")).lines[0]).toMatch(/asked for changes/);
+  });
+
+  it("doesn't trust a list of reviews that may be cut short", async () => {
+    const { get } = api([pull(7, "owner")], { "pulls/7/reviews?per_page=100": Array(100).fill(review("approved")) });
+    expect(await evaluatePulls(get, "owner/site")).toEqual({ lines: [expect.stringMatching(/^#7: could not be read: .*reviews/)], failed: true });
   });
 
   it("never looks into PRs by others or from forks", async () => {

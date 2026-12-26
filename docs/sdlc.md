@@ -113,24 +113,27 @@ A change to docs alone needs none of these commands: CI runs them.
    Repeat until a round needs no change. In a large change, a typo or a fix made
    exactly as the reviewer wrote it needs no other look. In a content or small
    change every commit does, because the next step approves one exact commit.
-4. Fill in the PR's Review section: what was fixed, what was not and why, and
+4. Write the PR's Review section: what was fixed, what was not and why, and
    the last commit the reviewer read.
-5. When the reviewer is satisfied with the head commit, and agrees that the PR is
-   content or small, record that on the commit it read:
+5. For a content or small PR, post the reviewer's verdict as a PR review of the
+   exact commit it read. The first line has to be `agent-review: approved`, or
+   `agent-review: changes needed`:
 
    ```sh
-   gh api "repos/tsznokwong/tsznokwong.github.io/statuses/<full sha>" \
-     -f state=success -f context=agent-review -f description="Reviewed by a fresh agent"
+   gh api "repos/tsznokwong/tsznokwong.github.io/pulls/<number>/reviews" \
+     -f event=COMMENT -f commit_id=<full sha> -F body=@<file>
    ```
 
-   Cloud sessions can't do this: their GitHub access refuses to write a commit
-   status (tried on 2026-12-26). Say so in the PR's Review section instead, and
-   don't look for a way round it.
+   After that line, say in a sentence or two what was checked, then add the
+   footer that marks it as written by Claude Code. Approve only when the reviewer
+   is satisfied with that commit and agrees with the lane. Never post a verdict
+   for a commit it didn't read, or without a reviewer. The review is public and
+   appears under the owner's name. A large PR doesn't need one.
 
-   Never record it for a commit the reviewer didn't read, or without a reviewer.
-   A large PR doesn't need it.
+   Then fill in the PR's Review section: editing the description is what starts
+   the dry run.
 6. Check that CI passes. For a content or small PR, also read the dry run's
-   report, once a run newer than the review status has finished:
+   report, once a run newer than that edit has finished:
 
    ```sh
    R=repos/tsznokwong/tsznokwong.github.io
