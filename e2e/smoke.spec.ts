@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import journeyData from "../src/assets/data/journey-page.json";
+import travelData from "../src/assets/data/travel-page.json";
 
 // Network failures of third-party scripts and the GitHub Pages 404.html SPA
 // fallback are not code regressions.
@@ -15,10 +17,10 @@ test.beforeEach(async ({ page }) => {
 
 const routes = [
   { path: "/", heading: "Hello world" },
-  { path: "/journey", heading: "Journey Timeline" },
+  { path: "/journey", heading: journeyData.title },
   // GitHub Pages serves routes at their trailing-slash form.
-  { path: "/journey/", heading: "Journey Timeline" },
-  { path: "/travel", heading: "Travel", canvas: true },
+  { path: "/journey/", heading: journeyData.title },
+  { path: "/travel", heading: travelData.title, canvas: true },
 ];
 
 const collectErrors = (page: Page): string[] => {

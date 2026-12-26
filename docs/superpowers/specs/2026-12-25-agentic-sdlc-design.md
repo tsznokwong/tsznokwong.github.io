@@ -157,9 +157,10 @@ prepares the revert PR (`docs/runbooks/`), and the owner merges that.
 
 ## The auto-merge workflow
 
-`.github/workflows/agent-automerge.yml` runs when the checks finish, or when a
-PR's description is edited or it is marked ready. It uses the rules on `development`, never the PR's copy, and
-doesn't check out or run the PR's code. It merges only if **all** of these hold:
+`.github/workflows/agent-automerge.yml` runs when the checks finish, when a
+review is posted, or when a PR is marked ready (the last two through
+`agent-review-signal.yml`). It uses the rules on `development`, never the PR's
+copy, and doesn't check out or run the PR's code. It merges only if **all** of these hold:
 
 1. The PR is by the owner's account, from this repo and not a fork, based on
    `development`, and not a draft.

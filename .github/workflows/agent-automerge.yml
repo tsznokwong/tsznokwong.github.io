@@ -5,13 +5,9 @@ name: Agent auto-merge (dry run)
 # a PR's copy. A manual run from another branch is skipped.
 on:
   workflow_run:
-    workflows: [Tests, CodeQL Advanced]
+    # The signal covers a posted review and a PR marked ready.
+    workflows: [Tests, CodeQL Advanced, Agent review signal]
     types: [completed]
-  pull_request_target:
-    # Edited: sessions fill in the PR's Review section after posting the review.
-    # A pull_request_review trigger would run the PR's copy of this file.
-    types: [ready_for_review, edited]
-    branches: [development]
   workflow_dispatch:
 
 permissions:
@@ -24,8 +20,7 @@ jobs:
   report:
     if: >-
       (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/development') &&
-      (github.event_name != 'pull_request_target' || github.event.pull_request.user.login == github.repository_owner) &&
-      (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request')
+      (github.event_name != 'workflow_run' || startsWith(github.event.workflow_run.event, 'pull_request'))
     # On the job, not the workflow: a run that is skipped must not push out one
     # that is waiting.
     concurrency:

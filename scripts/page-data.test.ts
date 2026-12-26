@@ -72,6 +72,8 @@ describe("travelProblems", () => {
     ["missing arcs", { ...good, arcs: undefined }, /arcs/],
     ["missing locations", { ...good, locations: undefined, arcs: [] }, /locations/],
     ["a missing title", { ...good, title: undefined }, /title/],
+    ["a blank title", { ...good, title: " " }, /title/],
+    ["a missing subtitle", { ...good, subtitle: undefined }, /subtitle/],
     ["a missing globe_config", { ...good, globe_config: undefined }, /globe_config/],
     ["a globe_config number that is text", { ...good, globe_config: { ...page.globe_config, animation_duration: "1500" } }, /animation_duration/],
     ["a missing globe_config number", { ...good, globe_config: { ...page.globe_config, atmosphere_altitude: undefined } }, /atmosphere_altitude/],
