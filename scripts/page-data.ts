@@ -33,7 +33,9 @@ const listOf = (value: unknown): Fields[] => (Array.isArray(value) ? value : [])
 
 const pageProblems = (page: Fields, allowed: readonly string[], lists: readonly string[]): string[] => [
   ...unknownFields(page, allowed),
-  ...["title", "subtitle"].filter((key) => typeof page[key] !== "string").map((key) => `${key} is missing`),
+  // The browser tests look for this title, and a blank one would match any heading.
+  ...(isText(page.title) ? [] : ["title is missing"]),
+  ...(typeof page.subtitle === "string" ? [] : ["subtitle is missing"]),
   ...lists.filter((key) => !Array.isArray(page[key])).map((key) => `${key} is missing or not a list`),
 ];
 
