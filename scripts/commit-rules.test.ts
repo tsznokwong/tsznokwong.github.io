@@ -40,6 +40,8 @@ describe("tests for code", () => {
     ["with a test earlier on the branch", [commit("test: x", ["scripts/a.test.ts"]), commit("fix: x", ["scripts/a.ts"])]],
     ["with a stated reason", [commit("fix: x", [code], reason)]],
     ["with the owner's reason", [commit("fix: x", [code], reason.replace("auto", "user"))]],
+    ["with a test in an .mts file", [commit("fix: x", ["scripts/a.mts", "scripts/a.test.mts"])]],
+    ["that only changes an .mts config", [commit("fix: x", ["vite.config.mts"])]],
     ["that isn't a feature or fix", [commit("refactor: x", [code])]],
     ["that only changes page data", [commit("feat(travel): x", ["src/assets/data/travel-page.json"])]],
     ["that only changes config or types", [commit("fix: x", ["vite.config.ts", "src/vite-env.d.ts", "tsconfig.json"])]],

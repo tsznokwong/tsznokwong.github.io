@@ -117,7 +117,7 @@ const entryProblems = (entry: Fields, inPublic: (path: string) => boolean): stri
     if (!isOptionalText(entry[key])) problems.push(`${key} must be text`);
   }
   const link = entry.infolink ?? undefined;
-  if (link !== undefined && !(typeof link === "string" && (/^https?:\/\//.test(link) || (link.startsWith("/") && inPublic(link))))) {
+  if (link !== undefined && !(typeof link === "string" && (/^https?:\/\//.test(link) || (/^\/(?!\/)/.test(link) && !link.includes("..") && inPublic(link))))) {
     problems.push(`infolink "${String(link)}" is not a web address, or a file in public/ whose path starts with /`);
   }
   if (!Array.isArray(entry.highlights ?? [])) problems.push("highlights must be a list");

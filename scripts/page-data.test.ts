@@ -74,6 +74,7 @@ describe("travelProblems", () => {
     ["a missing title", { ...good, title: undefined }, /title/],
     ["a missing globe_config", { ...good, globe_config: undefined }, /globe_config/],
     ["a globe_config number that is text", { ...good, globe_config: { ...page.globe_config, animation_duration: "1500" } }, /animation_duration/],
+    ["a missing globe_config number", { ...good, globe_config: { ...page.globe_config, atmosphere_altitude: undefined } }, /atmosphere_altitude/],
     ["a start view out of range", { ...good, globe_config: { ...page.globe_config, initial_point_of_view: { lat: 114, lng: 22, altitude: 1.5 } } }, /initial_point_of_view/],
   ])("finds %s", (_, data, message) => {
     const problems = travelProblems(data);
@@ -118,6 +119,11 @@ describe("journeyProblems", () => {
     const problems = check(item);
     expect(problems).toHaveLength(1);
     expect(problems[0]).toMatch(message);
+  });
+
+  it.each(["pdf/cv.pdf", "//pdf/cv.pdf", "/../package.json"])("refuses the link %s even if a file is there", (infolink) => {
+    const data = { title: "Journey", subtitle: "", timeline: [entry({ infolink })] };
+    expect(journeyProblems(data, () => true)).toEqual([expect.stringContaining("infolink")]);
   });
 
   it("finds a misspelt page field and a missing timeline", () => {

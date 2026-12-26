@@ -11,9 +11,9 @@ const CONVENTIONAL =
 // What `git revert` writes, which the rollback runbook uses.
 const GIT_REVERT = /^(Revert|Reapply) "/;
 const NEEDS_TEST = /^(feat|fix)\b/;
-const TEST = /\.(test|spec)\.tsx?$/;
+const TEST = /\.(test|spec)\.[cm]?[jt]sx?$/;
 const CODE = /\.([cm]?[jt]sx?|sh|py)$/;
-const NOT_LOGIC = /(\.config\.ts|\.d\.ts)$/;
+const NOT_LOGIC = /(\.config\.[cm]?[jt]s|\.d\.[cm]?ts)$/;
 const REASON = /^\[(user|auto)\] no test over (?!<test>).+ because .+/m;
 
 export const commitProblems = (commits: readonly Commit[]): string[] => {
@@ -47,7 +47,8 @@ export const readCommits = (range: string, cwd = "."): Commit[] =>
     sha,
     subject: git(cwd, "show", "-s", "--format=%s", sha).trim(),
     body: git(cwd, "show", "-s", "--format=%b", sha),
-    // -z keeps git from quoting names; the filter leaves out deleted files.
+    // -z keeps git from quoting names; the filter leaves out deleted
+    // files, so a commit that only deletes code needs no test.
     files: split(git(cwd, "show", "--format=", "--name-only", "--diff-filter=d", "-z", sha), "\0"),
   }));
 
