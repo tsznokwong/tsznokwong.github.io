@@ -40,15 +40,21 @@ npm run preview
 | `npm run dev` | Start dev server with HMR |
 | `npm run build` | Build for production |
 | `npm run preview` | Preview production build |
-| `npm run deploy` | Deploy to GitHub Pages |
+| `npm test` | Run the unit tests |
+| `npm run smoke` | Run the browser tests against the build |
+| `npm run deploy` | Publish to GitHub Pages from your own machine |
 
 ## 🏗️ Tech Stack
 
-- **React** 19.2 - UI library
-- **React Router** v7 - Client-side routing
-- **Material-UI** v9 - UI components (Emotion-based styling with Material Design 3)
+Versions are in `package.json`.
+
+- **React** - UI library
+- **React Router** - Client-side routing
+- **Material-UI** - UI components (Emotion-based styling)
+- **react-globe.gl** and **three.js** - The travel globe
 - **TypeScript** - Type safety
-- **Vite** 7.3 - Build tool & dev server
+- **Vite** - Build tool & dev server
+- **Vitest** and **Playwright** - Unit and browser tests
 - **GitHub Pages** - Hosting
 - **GitHub Actions** - CI/CD
 
@@ -57,13 +63,16 @@ npm run preview
 ### Automatic (via GitHub Actions)
 Push to `development` branch → GitHub Actions builds → a separate job publishes to `main` → Live on GitHub Pages
 
+The publish job needs the `DEPLOY_KEY` secret. To set it up or replace it, follow [the deploy token runbook](docs/runbooks/deploy-key.md).
+
 ### Manual
 ```bash
 npm run deploy
 ```
 
 ### Note on Routing
-- 404.html handles SPA routing for client-side navigation
+- Each page has its own static HTML, so link previews work
+- 404.html handles unknown paths
 - Works seamlessly with React Router
 
 ## 📁 Project Structure
@@ -75,6 +84,9 @@ src/
   assets/         # Images, data, theme
   main.tsx        # Entry point
 public/           # Static files (icons, PDFs, manifest)
+e2e/              # Browser tests
+scripts/          # Build and deployment tooling
+docs/             # Process, decisions, runbooks, roadmap
 ```
 
 ## 🔒 Security & Updates
@@ -86,6 +98,8 @@ This project uses **Vite** instead of Create React App, enabling:
 - ✅ No blocked updates
 
 ## 🛠️ Development
+
+How a change goes from request to live site is in [docs/sdlc.md](docs/sdlc.md). Rules for Claude sessions are in [CLAUDE.md](CLAUDE.md).
 
 ### Type Checking
 ```bash
@@ -102,7 +116,7 @@ npx tsc --noEmit
 
 ### MUI 7 → 9 (August 2026)
 - Updated Material-UI from v7 to v9 (MUI skipped a public v8 release for `@mui/material`)
-- `@mui/lab` pinned to `9.0.0-beta.9` (exact version) — no stable v9 release exists yet
+- `@mui/lab` pinned to an exact beta version — no stable v9 release existed at the time
 - Migrated `page-menu.tsx`'s `Tabs` from the deprecated `TabIndicatorProps` prop to `slotProps.indicator`
 - Verified `Tab` + React Router `Link` composition does not require the new `nativeButton` prop, since `Link` renders a native `<a>`
 
@@ -121,6 +135,6 @@ npx tsc --noEmit
 
 ## 🚀 Performance
 
-- **Build time**: ~2-3 seconds (Vite is fast!)
-- **Dev startup**: <2 seconds
-- **Bundle size**: ~422KB (gzipped: ~130KB)
+- The home and journey pages load about 590 KB of script (184 KB gzipped)
+- The travel page loads a further 1.9 MB (519 KB gzipped) for the globe
+- Smoke tests cap what the home page downloads

@@ -1,7 +1,7 @@
 # Agentic SDLC for the website: design
 
 Date: 2026-12-25
-Status: approved by the owner on 2026-12-25; delivery in progress
+Status: approved by the owner on 2026-12-25; PRs 1 and 2 delivered
 Size: large (process, CI and merge rules), delivered as six PRs
 
 ## Intent
