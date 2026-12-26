@@ -126,6 +126,7 @@ const Timeline = (props: TimelineProps) => {
               );
             })
             .map((item, index) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: the list comes from a data file and never changes order
               <TimelineItem key={`timeline_item_${index}`} {...item} />
             ))}
         </MUITimeline>

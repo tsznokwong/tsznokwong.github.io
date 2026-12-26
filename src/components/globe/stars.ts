@@ -93,7 +93,10 @@ export const generateStars = ({ count, radius, seed }: StarOptions): StarField =
         sizes[i] = MIN_SIZE + (MAX_SIZE - MIN_SIZE) * Math.pow(random(), 5);
 
         let pick = random() * totalWeight;
-        const color = STAR_COLORS.find((c) => (pick -= c[3]) <= 0) ?? STAR_COLORS[2];
+        const color = STAR_COLORS.find((c) => {
+            pick -= c[3];
+            return pick <= 0;
+        }) ?? STAR_COLORS[2];
         colors.set(color.slice(0, 3), i * 3);
 
         phases[i] = 2 * Math.PI * random();

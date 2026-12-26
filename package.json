@@ -27,6 +27,9 @@
       "preview": "vite preview",
       "predeploy": "npm run build",
       "deploy": "gh-pages -b main -d build -m \"chore: deploy changes\"",
+      "lint": "biome lint --diagnostic-level=error",
+      "check": "npm run lint && npm test && npm run build",
+      "check:commits": "node scripts/commit-rules.ts",
       "test": "vitest run",
       "smoke": "playwright test"
    },
@@ -46,6 +49,7 @@
       ]
    },
    "devDependencies": {
+      "@biomejs/biome": "^2.6.12",
       "@playwright/test": "^1.66.0",
       "@testing-library/jest-dom": "^8.0.0",
       "@testing-library/react": "^16.3.3",
