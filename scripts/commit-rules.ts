@@ -12,9 +12,9 @@ const CONVENTIONAL =
 const GIT_REVERT = /^(Revert|Reapply) "/;
 const NEEDS_TEST = /^(feat|fix)\b/;
 const TEST = /\.(test|spec)\.tsx?$/;
-const CODE = /\.(tsx?|[cm]?js|sh|py)$/;
+const CODE = /\.([cm]?[jt]sx?|sh|py)$/;
 const NOT_LOGIC = /(\.config\.ts|\.d\.ts)$/;
-const REASON = /^\[(user|auto)\] no test over .+ because .+/m;
+const REASON = /^\[(user|auto)\] no test over (?!<test>).+ because .+/m;
 
 export const commitProblems = (commits: readonly Commit[]): string[] => {
   const problems: string[] = [];
@@ -23,7 +23,7 @@ export const commitProblems = (commits: readonly Commit[]): string[] => {
     const label = `${sha.slice(0, 7)} ${subject}`;
     tested ||= files.some((file) => TEST.test(file));
     if (!CONVENTIONAL.test(subject) && !GIT_REVERT.test(subject)) {
-      problems.push(`${label}: the subject is not a Conventional Commit, "<type>[(scope)]: <subject>"`);
+      problems.push(`${label}: the subject is not a Conventional Commit, "<type>[(scope)]: <subject>". Reword the commit: a new one won't fix it`);
       continue;
     }
     const logic = files.some((file) => CODE.test(file) && !TEST.test(file) && !NOT_LOGIC.test(file));
@@ -37,17 +37,18 @@ export const commitProblems = (commits: readonly Commit[]): string[] => {
   return problems;
 };
 
-const git = (...args: string[]): string =>
-  execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+const git = (cwd: string, ...args: string[]): string =>
+  execFileSync("git", args, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 
-const lines = (text: string): string[] => text.split("\n").filter((line) => line !== "");
+const split = (text: string, by: string): string[] => text.split(by).filter((part) => part !== "");
 
-const readCommits = (range: string): Commit[] =>
-  lines(git("rev-list", "--reverse", "--no-merges", range, "--")).map((sha) => ({
+export const readCommits = (range: string, cwd = "."): Commit[] =>
+  split(git(cwd, "rev-list", "--reverse", "--no-merges", range, "--"), "\n").map((sha) => ({
     sha,
-    subject: git("show", "-s", "--format=%s", sha).trim(),
-    body: git("show", "-s", "--format=%b", sha),
-    files: lines(git("show", "--format=", "--name-only", sha)),
+    subject: git(cwd, "show", "-s", "--format=%s", sha).trim(),
+    body: git(cwd, "show", "-s", "--format=%b", sha),
+    // -z keeps git from quoting names; the filter leaves out deleted files.
+    files: split(git(cwd, "show", "--format=", "--name-only", "--diff-filter=d", "-z", sha), "\0"),
   }));
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
