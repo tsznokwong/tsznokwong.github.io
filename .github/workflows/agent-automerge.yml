@@ -1,0 +1,49 @@
+name: Agent auto-merge (dry run)
+
+# Reports which of the owner's PRs would merge themselves, and merges nothing
+# (ADR 0019). Every trigger runs the workflow and scripts on development, never
+# a PR's copy. A manual run from another branch is skipped.
+on:
+  workflow_run:
+    workflows: [Tests, CodeQL Advanced]
+    types: [completed]
+  pull_request_target:
+    # Edited: sessions fill in the PR's Review section after posting the review.
+    # A pull_request_review trigger would run the PR's copy of this file.
+    types: [ready_for_review, edited]
+    branches: [development]
+  workflow_dispatch:
+
+permissions:
+  checks: read
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  report:
+    if: >-
+      (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/development') &&
+      (github.event_name != 'pull_request_target' || github.event.pull_request.user.login == github.repository_owner) &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request')
+    # On the job, not the workflow: a run that is skipped must not push out one
+    # that is waiting.
+    concurrency:
+      group: agent-automerge
+    runs-on: ubuntu-latest
+    steps:
+      # No npm ci: the script needs only Node.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: development
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Report what would merge
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/agent-automerge.ts

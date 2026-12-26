@@ -8,10 +8,11 @@ history has them. How rows are added and removed is in `docs/sdlc.md` §7 and §
 The agentic SDLC, designed in
 `docs/superpowers/specs/2026-12-25-agentic-sdlc-design.md`:
 
-1. **Dry run:** a script that picks each PR's lane, a recorded review, and a
-   workflow that only reports what it would merge.
-2. **Switch on** automatic merging for content, then for small changes.
-3. **Optional:** screenshots of the home and journey pages, before against
+1. **Switch on** automatic merging for content, after three dry-run reports in a
+   row that the owner agrees with, then for small changes after three more.
+   Small changes also need a reviewer that runs apart from the session that wrote
+   the change (ADR 0019).
+2. **Optional:** screenshots of the home and journey pages, before against
    after, on each PR.
 
 ## Known follow-ups
@@ -33,3 +34,4 @@ Large changes since the agentic SDLC began. Earlier ones are in `docs/adr/`.
 | Production builds and publishes in separate jobs | ADR 0016 |
 | The written process: `CLAUDE.md`, `docs/sdlc.md`, this file, the PR template | ADR 0017 |
 | `npm run check`, the linter, the page data test and commit rules | ADR 0018 |
+| The lane script, the recorded review and a dry run of automatic merging | ADR 0019 |

@@ -1,7 +1,7 @@
 # Agentic SDLC for the website: design
 
 Date: 2026-12-25
-Status: approved by the owner on 2026-12-25; PRs 1 to 3 delivered
+Status: approved by the owner on 2026-12-25; PRs 1 to 4 delivered
 Size: large (process, CI and merge rules), delivered as six PRs
 
 ## Intent
@@ -76,7 +76,7 @@ does that. A small change must also:
 - add no dependency, public interface, rule or process step.
 
 If either the script or the reviewer says large, it is large. The script ignores
-a change that only adds or deletes Known follow-ups rows in `docs/roadmap.md`.
+a change that only adds, or only deletes, Known follow-ups rows in `docs/roadmap.md`.
 
 **Tried on history.** These file rules, run on the 37 owner PRs merged in 2026,
 give 4 content, 2 small and 31 large. Both small ones only touched the README.
@@ -126,11 +126,11 @@ at the page at phone and desktop widths, and say in the PR what you looked at.
    - tests would fail without the change;
    - every fact in a content change matches the owner's words.
 3. Fix what holds up, in new commits. The reviewer reads those too.
-4. When it is satisfied, the session records an `agent-review` commit status
-   on the exact commit that was read. A later commit doesn't have that status,
+4. When it is satisfied, the session posts an `agent-review` PR review
+   of the exact commit that was read. A later commit doesn't have that review,
    so it can't merge until it is reviewed as well.
 
-If the session can't start a subagent, there is no status and the PR waits for
+If the session can't start a subagent, there is no review and the PR waits for
 the owner.
 
 ### 6. Merge
@@ -157,15 +157,16 @@ prepares the revert PR (`docs/runbooks/`), and the owner merges that.
 
 ## The auto-merge workflow
 
-`.github/workflows/agent-automerge.yml` runs when the checks finish or a commit
-status is set. It uses the rules on `development`, never the PR's copy, and
+`.github/workflows/agent-automerge.yml` runs when the checks finish, or when a
+PR's description is edited or it is marked ready. It uses the rules on `development`, never the PR's copy, and
 doesn't check out or run the PR's code. It merges only if **all** of these hold:
 
 1. The PR is by the owner's account, from this repo and not a fork, based on
    `development`, and not a draft.
 2. The lane is content or small.
 3. Every required check passed on the head commit.
-4. `agent-review` is `success` on that same commit, set by the owner's account.
+4. An `agent-review: approved` review of that same commit is the newest one by
+   the owner's account.
 5. The branch isn't behind `development`.
 6. No `deploy-smoke-failure` issue is open.
 7. The repo variable `AGENT_AUTOMERGE` is `content` or `on`. This is the
@@ -211,10 +212,11 @@ Each PR is large, so the owner merges each one.
    the owner.
 3. **Checks.** `npm run check`, a linter, the data test and commit rules, all
    inside the existing required `test` check.
-4. **Dry run.** The lane script and `agent-review` status go in, and the
+4. **Dry run.** The lane script and `agent-review` record go in, and the
    workflow only reports what it would do.
 5. **Switch on.** Content after three dry-run PRs in a row that the owner
-   agrees with. Small after three more.
+   agrees with. Small after three more, and only with a reviewer that runs
+   apart from the session that wrote the change.
 6. **Optional: screenshots** of `/` and `/journey`, base against head. Worth
    doing once small is on, because no check sees a layout change.
 
@@ -235,8 +237,8 @@ PRs 1 to 3 are useful even if auto-merge is never switched on.
 
 ## To prove during the dry run
 
-- That a cloud session can set a commit status. If it can't, its PRs wait for
-  the owner.
+- That a cloud session can record a review. Settled: not as a commit status, but
+  as a PR review (ADR 0019).
 - That the `development-gate` ruleset lets the workflow's token merge. It
   requires signed commits, and has an option about extra approval for
   unattributed changes whose effect hasn't been tested.
@@ -248,7 +250,8 @@ PRs 1 to 3 are useful even if auto-merge is never switched on.
 - [user] unasked work only inside a session the owner started over a scheduled check
 - [auto] a lane computed from files over one declared in the PR because a wrong or careless claim would otherwise reach the live site
 - [auto] any edit to an existing test's lines makes a PR large over trusting the reviewer to spot it because weakening a test is the easiest way to pass
-- [auto] a commit status for the review over a line in the PR description because it belongs to one commit and expires with the next push
+- [user] the review recorded as a PR review over a commit status because cloud sessions can't set a status (ADR 0019, 2026-12-26)
+- [auto] a record tied to one commit over a line in the PR description because it expires with the next push
 - [auto] our own merge step over GitHub's auto-merge because GitHub's can stay armed after a new, unreviewed commit
 - [auto] the workflow's token plus a deploy started by name over the existing App's key because it leaves no extra long-lived key in the Actions secrets
 - [auto] squash for automatic merges over merge commits because the undo is a plain revert (ADR 0004)
