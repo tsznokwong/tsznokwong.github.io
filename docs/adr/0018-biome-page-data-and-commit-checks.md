@@ -16,9 +16,9 @@ low-risk changes merge themselves later depends on checks that catch these.
 
 - **Biome as the linter, formatter off,** over ESLint, because it is one
   dependency, and over formatting too, because that would rewrite every file.
-- **Only Biome's errors fail,** over failing on warnings, because about 115
-  existing warnings, mostly unused `React` imports, would need a large
-  unrelated diff.
+- **Only Biome's errors fail,** over failing on warnings, because fixing about
+  80 existing ones, mostly type imports, `any` and unused parameters, would be a
+  large unrelated diff.
 - **Only TypeScript files are linted,** because the SVG rule asks for a title
   inside three artwork files, which are used as images and not inlined.
 - **The page data rules are plain functions with a unit test,** over a schema
@@ -31,10 +31,13 @@ low-risk changes merge themselves later depends on checks that catch these.
 
 ## Consequences
 
-- Of the 111 merges since August 2026, two would have failed: both type-only
+- Of the 111 changes merged since August 2026, two would have failed: both type-only
   fixes that needed a stated reason.
 - The commit check proves a test file changed, not that the test is any good.
-  The reviewer judges that.
+  The reviewer judges that. It skips merge commits, so code changed inside a
+  merge isn't seen.
+- GitHub's own commit messages, such as "Update README.md", fail. Commits made on
+  the website need a message typed in.
 - A Biome update that turns a rule into an error fails its Dependabot PR, which
   then waits instead of merging itself.
 - `home-page.json` has no rules yet.

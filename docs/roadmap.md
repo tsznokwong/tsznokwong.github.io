@@ -20,7 +20,7 @@ The agentic SDLC, designed in
 |---|---|---|
 | The home, journey and travel pages have no unit tests of their own | `src/containers/home-page/home-page.tsx`, `src/containers/travel-page/travel-page.tsx`, `src/containers/journey-page/journey-page.tsx` | maintainer |
 | Browser tests need a throwaway config in a cloud session. A setting for the browser's path would remove it | `playwright.config.ts` | owner |
-| Biome reports about 115 warnings, mostly unused `React` imports and type imports. They don't fail the check | `npx biome lint` | maintainer |
+| Biome reports about 80 warnings, mostly type imports, `any` and unused parameters. They don't fail the check | `npx biome lint` | maintainer |
 | `typescript` is listed in both `dependencies` and `devDependencies` | `package.json` | owner |
 | Vite warns that its config won't load under a future default, because the package isn't marked as ES modules | `vite.config.ts` | owner |
 
