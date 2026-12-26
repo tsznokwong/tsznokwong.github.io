@@ -47,11 +47,11 @@ describe("decide", () => {
 
 describe("reportLine", () => {
   it.each<[string, Partial<Facts>, RegExp]>([
-    ["would merge", {}, /^#7 content: would merge$/],
-    ["is still a draft", { draft: true }, /^#7 content: would merge once marked ready$/],
-    ["would wait", { behindBy: 1, review: undefined }, /^#7 content: would wait: .*reviewed.*; .*behind/],
+    ["would merge", {}, /^#7 at aaaaaaa, content: would merge$/],
+    ["is still a draft", { draft: true }, /^#7 at aaaaaaa, content: would merge once marked ready$/],
+    ["would wait", { behindBy: 1, review: undefined }, /^#7 at aaaaaaa, content: would wait: .*reviewed.*; .*behind/],
   ])("says when a PR %s", (_, over, line) => {
-    expect(reportLine(7, decide(facts(over)))).toMatch(line);
+    expect(reportLine(7, "a".repeat(40), decide(facts(over)))).toMatch(line);
   });
 });
 
@@ -66,7 +66,7 @@ describe("evaluatePulls", () => {
       "pulls?state=open&base=development&per_page=100": pulls,
       "rules/branches/development": [{ type: "deletion" }, { type: "required_status_checks", parameters: { required_status_checks: required } }],
       "issues?labels=deploy-smoke-failure&state=open&per_page=1": [],
-      "pulls/7": { draft: true, changed_files: 1, mergeable_state: "clean" },
+      "pulls/7": { head: { sha }, draft: true, changed_files: 1, mergeable_state: "clean" },
       "pulls/7/files?per_page=100": [data],
       [`compare/development...${sha}?per_page=1`]: { behind_by: 0 },
       [`commits/${sha}/check-runs?per_page=100`]: { total_count: 2, check_runs: [run("test", 1), run("CodeQL", 2)] },
@@ -88,7 +88,7 @@ describe("evaluatePulls", () => {
   it("reports the owner's PRs, using the newest review", async () => {
     const { get } = api([pull(7, "owner")]);
     expect(await evaluatePulls(get, "owner/site")).toEqual({
-      lines: ["#7 content: would merge once marked ready (GitHub says: clean)"], failed: false,
+      lines: ["#7 at aaaaaaa, content: would merge once marked ready (GitHub says: clean)"], failed: false,
     });
   });
 
@@ -109,10 +109,27 @@ describe("evaluatePulls", () => {
     expect(await evaluatePulls(get, "owner/site")).toEqual({ lines: [expect.stringMatching(/^#7: could not be read: .*101/)], failed: true });
   });
 
+  it("doesn't judge a PR that got a new commit while it was read", async () => {
+    const moved = { head: { sha: "b".repeat(40) }, draft: false, changed_files: 1, mergeable_state: "clean" };
+    const { get, calls } = api([pull(7, "owner")], { "pulls/7": moved });
+    expect(await evaluatePulls(get, "owner/site")).toEqual({ lines: [expect.stringMatching(/^#7: could not be read: .*new commit/)], failed: true });
+    expect(calls[calls.length - 1]).toBe("pulls/7");
+  });
+
+  it("copes with a PR whose author's account is gone", async () => {
+    const { get } = api([{ ...pull(8, "x"), user: null }, pull(7, "owner")]);
+    expect((await evaluatePulls(get, "owner/site")).lines).toEqual([expect.stringMatching(/^#8: left alone/), expect.stringMatching(/^#7 at/)]);
+  });
+
+  it("says when there are more PRs than it read", async () => {
+    const { lines } = await evaluatePulls(api(Array.from({ length: 100 }, (_, i) => pull(i + 100, "x"))).get, "owner/site");
+    expect(lines[lines.length - 1]).toMatch(/first 100/);
+  });
+
   it("says so when a PR can't be read, and goes on", async () => {
     const { get } = api([pull(8, "owner"), pull(7, "owner")]);
     const { lines, failed } = await evaluatePulls(get, "owner/site");
-    expect(lines).toEqual([expect.stringMatching(/^#8: could not be read/), expect.stringMatching(/^#7 content/)]);
+    expect(lines).toEqual([expect.stringMatching(/^#8: could not be read/), expect.stringMatching(/^#7 at aaaaaaa, content/)]);
     expect(failed).toBe(true);
   });
 

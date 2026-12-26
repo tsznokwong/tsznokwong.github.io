@@ -55,12 +55,12 @@ export const decide = (facts: Facts): Decision => {
   return { lane, blockers, draft: facts.draft };
 };
 
-export const reportLine = (number: number, { lane, blockers, draft }: Decision): string => {
+export const reportLine = (number: number, sha: string, { lane, blockers, draft }: Decision): string => {
   const verdict =
     blockers.length > 0
       ? `would wait: ${blockers.join("; ")}`
       : `would merge${draft ? " once marked ready" : ""}`;
-  return `#${number} ${lane}: ${verdict}`;
+  return `#${number} at ${sha.slice(0, 7)}, ${lane}: ${verdict}`;
 };
 
 // `path` is relative to the repository's endpoint.
@@ -68,16 +68,15 @@ export type GitHubGet = (path: string) => Promise<unknown>;
 
 type Pull = {
   number: number;
-  user: { login: string };
+  user: { login: string } | null;
   head: { sha: string; repo: { full_name: string } | null };
 };
-type PullDetail = { draft: boolean; changed_files: number; mergeable_state: string };
+type PullDetail = { head: { sha: string }; draft: boolean; changed_files: number; mergeable_state: string };
 type Rule = { type: string; parameters?: { required_status_checks?: RequiredCheck[] } };
 type Status = { context: string; state: string; creator: { login: string } | null };
 
 const pullFacts = async (get: GitHubGet, { number, head }: Pull) => {
-  const [detail, files, compare, checks, statuses] = await Promise.all([
-    get(`pulls/${number}`) as Promise<PullDetail>,
+  const [files, compare, checks, statuses] = await Promise.all([
     get(`pulls/${number}/files?per_page=100`) as Promise<ChangedFile[]>,
     get(`compare/development...${head.sha}?per_page=1`) as Promise<{ behind_by: number }>,
     get(`commits/${head.sha}/check-runs?per_page=100`) as Promise<{ total_count: number; check_runs: CheckRun[] }>,
@@ -86,6 +85,10 @@ const pullFacts = async (get: GitHubGet, { number, head }: Pull) => {
   if (checks.total_count !== checks.check_runs.length) {
     throw new Error(`GitHub listed only ${checks.check_runs.length} of ${checks.total_count} checks`);
   }
+  // Read last: the files come from the PR, not from a commit, so a push in
+  // between would mix one commit's files with another's review.
+  const detail = (await get(`pulls/${number}`)) as PullDetail;
+  if (detail.head.sha !== head.sha) throw new Error("it got a new commit meanwhile");
   // Newest first.
   const review = statuses.find(({ context }) => context === REVIEW_CONTEXT);
   return {
@@ -113,7 +116,7 @@ export const evaluatePulls = async (
   const lines: string[] = [];
   let failed = false;
   for (const pull of pulls) {
-    if (pull.user.login !== owner || pull.head.repo?.full_name !== repository) {
+    if (pull.user?.login !== owner || pull.head.repo?.full_name !== repository) {
       lines.push(`#${pull.number}: left alone, not the owner's PR from this repo`);
       continue;
     }
@@ -121,12 +124,13 @@ export const evaluatePulls = async (
       const { mergeableState, ...facts } = await pullFacts(get, pull);
       const decision = decide({ ...facts, owner, required, deployFailureOpen: failures.length > 0 });
       // Printed to learn whether the branch rules would let this token merge.
-      lines.push(`${reportLine(pull.number, decision)} (GitHub says: ${mergeableState})`);
+      lines.push(`${reportLine(pull.number, pull.head.sha, decision)} (GitHub says: ${mergeableState})`);
     } catch (error) {
       failed = true;
       lines.push(`#${pull.number}: could not be read: ${String(error)}`);
     }
   }
+  if (pulls.length === 100) lines.push("Only the first 100 open PRs were read.");
   return { lines: lines.length > 0 ? lines : ["No open PRs."], failed };
 };
 

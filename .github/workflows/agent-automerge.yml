@@ -1,8 +1,8 @@
 name: Agent auto-merge (dry run)
 
 # Reports which of the owner's PRs would merge themselves, and merges nothing
-# (ADR 0019). Every trigger here runs the workflow and scripts on development,
-# never a PR's copy.
+# (ADR 0019). Every trigger runs the workflow and scripts on development, never
+# a PR's copy. A manual run from another branch is skipped.
 on:
   status:
   workflow_run:
@@ -20,14 +20,16 @@ permissions:
   pull-requests: read
   statuses: read
 
-concurrency:
-  group: agent-automerge
-
 jobs:
   report:
     if: >-
+      (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/development') &&
       (github.event_name != 'status' || github.event.context == 'agent-review') &&
       (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request')
+    # On the job, not the workflow: a run that is skipped must not push out one
+    # that is waiting.
+    concurrency:
+      group: agent-automerge
     runs-on: ubuntu-latest
     steps:
       # No npm ci: the script needs only Node.

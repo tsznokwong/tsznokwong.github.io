@@ -8,7 +8,12 @@ const file = (filename: string, over: Partial<ChangedFile> = {}): ChangedFile =>
 const travel = file("src/assets/data/travel-page.json", { deletions: 2 });
 const globe = file("src/components/globe/globe.tsx", { deletions: 5 });
 const globeTest = file("src/components/globe/globe.test.tsx");
-const roadmap = (...lines: string[]) => file("docs/roadmap.md", { patch: ["@@ -20,3 +20,3 @@", ...lines].join("\n") });
+const roadmap = (...lines: string[]) =>
+  file("docs/roadmap.md", {
+    patch: ["@@ -20,3 +20,3 @@", ...lines].join("\n"),
+    additions: lines.filter((line) => line.startsWith("+")).length,
+    deletions: lines.filter((line) => line.startsWith("-")).length,
+  });
 const row = "| A gap | `src/x.ts` | maintainer |";
 
 describe("changeLane", () => {
@@ -50,6 +55,15 @@ describe("changeLane", () => {
     ["the test setup", [file("src/setupTests.ts")], /setupTests/],
     ["a path that only looks allowed", [file("docs/README.md"), file("x/src/utils/a.ts")], /docs\/README/],
     ["a roadmap edit that isn't a follow-up row", [travel, roadmap("+1. **Do this next**")], /roadmap/],
+    ["a follow-up row that hides another roadmap edit", [travel, roadmap(`+${row}`, "+1. **Do this next**")], /roadmap/],
+    ["a row in another roadmap table", [travel, roadmap("+| Shipped it | ADR 0001 |")], /roadmap/],
+    ["a follow-up row whose scope is changed", [travel, roadmap("-| A gap | x | owner |", "+| A gap | x | maintainer |")], /roadmap/],
+    ["a roadmap patch that was cut short", [travel, { ...roadmap(`+${row}`), additions: 50 }], /roadmap/],
+    ["an existing .spec file that loses a line", [globe, globeTest, file("src/utils/b.spec.ts", { deletions: 40 })], /existing test/],
+    ["code whose only test change adds nothing", [globe, file("src/utils/a.test.ts", { additions: 0 })], /no test/],
+    ["a data file in a subfolder", [file("src/assets/data/old/x.json")], /old/],
+    ["a data path inside another folder", [file("x/src/assets/data/a.json")], /x\/src/],
+    ["a submodule", [file("src/utils/lib.ts", { status: "added", patch: "@@ -0,0 +1 @@\n+Subproject commit abc" }), globeTest], /submodule/],
     ["a roadmap edit GitHub sent no patch for", [travel, file("docs/roadmap.md", { patch: undefined })], /roadmap/],
     ["a renamed roadmap", [travel, { ...roadmap(`+${row}`), status: "renamed" }], /roadmap/],
   ])("large: %s", (_, files, reason) => {

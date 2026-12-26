@@ -17,19 +17,30 @@ const ROADMAP = "docs/roadmap.md";
 const DATA = /^src\/assets\/data\/[^/]+\.json$/;
 const CODE = /^src\/(components|containers|utils|types)\/.+\.tsx?$/;
 const DOC = /^(README\.md|docs\/runbooks\/[^/]+\.md)$/;
-const TEST = /\.test\.tsx?$/;
+const TEST = /\.(test|spec)\.tsx?$/;
+// GitHub lists a submodule as a file, with only this line in its patch.
+const SUBMODULE = /^[+-]Subproject commit /m;
 // Only Known follow-ups has a third column holding a scope.
 const FOLLOW_UP = /^[+-]\| .+ \| .+ \| (maintainer|owner) \|$/;
 
-const onlyFollowUps = ({ status, patch }: ChangedFile): boolean => {
+// Rows only added or only deleted: a patch with both could be changing a row's
+// scope, which is the owner's call. The count catches a patch cut short.
+const onlyFollowUps = ({ status, additions, deletions, patch }: ChangedFile): boolean => {
   const changes = (patch ?? "").split("\n").filter((line) => /^[+-]/.test(line));
-  return status === "modified" && changes.length > 0 && changes.every((line) => FOLLOW_UP.test(line));
+  return (
+    status === "modified" &&
+    changes.length > 0 &&
+    changes.length === additions + deletions &&
+    (additions === 0 || deletions === 0) &&
+    changes.every((line) => FOLLOW_UP.test(line))
+  );
 };
 
-const whyNotSmall = ({ filename, status, deletions }: ChangedFile): string | undefined => {
+const whyNotSmall = ({ filename, status, deletions, patch }: ChangedFile): string | undefined => {
   const name = JSON.stringify(filename);
   if (!CODE.test(filename) && !DOC.test(filename)) return `${name} is outside the small lane`;
   if (status !== "added" && status !== "modified") return `${name} is ${status}`;
+  if (SUBMODULE.test(patch ?? "")) return `${name} is a submodule`;
   if (TEST.test(filename) && deletions > 0) return `${name}: an existing test loses or changes a line`;
   return undefined;
 };
