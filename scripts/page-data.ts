@@ -6,6 +6,8 @@ import { TimelineItemTypes } from "../src/types/timeline-item-type/index.ts";
 type Fields = Record<string, unknown>;
 
 const PATHS: readonly unknown[] = ["Flight", "Land", "Sea"];
+const TRAVEL_FIELDS = ["title", "subtitle", "locations", "arcs", "globe_config"];
+const JOURNEY_FIELDS = ["title", "subtitle", "timeline"];
 const CITY_FIELDS = ["id", "city_name", "description", "color", "lat", "lng"];
 const ARC_FIELDS = ["startCity", "endCity", "path"];
 const YEAR_FIELDS = ["category", "year"];
@@ -22,12 +24,39 @@ const within = (value: unknown, limit: number): boolean =>
 
 const isText = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";
 
+const isOptionalText = (value: unknown): boolean => value === undefined || value === null || typeof value === "string";
+
+const isObject = (value: unknown): value is Fields =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const listOf = (value: unknown): Fields[] => (Array.isArray(value) ? value : []);
+
+const pageProblems = (page: Fields, allowed: readonly string[], lists: readonly string[]): string[] => [
+  ...unknownFields(page, allowed),
+  ...["title", "subtitle"].filter((key) => typeof page[key] !== "string").map((key) => `${key} is missing`),
+  ...lists.filter((key) => !Array.isArray(page[key])).map((key) => `${key} is missing or not a list`),
+];
+
+const globeProblems = (config: unknown): string[] => {
+  if (!isObject(config)) return ["globe_config is missing"];
+  const problems = ["atmosphere_altitude", "animation_duration"]
+    .filter((key) => typeof config[key] !== "number")
+    .map((key) => `globe_config: ${key} must be a number`);
+  const view = config.initial_point_of_view;
+  if (!isObject(view) || !within(view.lat, 90) || !within(view.lng, 180) || typeof view.altitude !== "number") {
+    problems.push("globe_config: initial_point_of_view needs a lat, lng and altitude in range");
+  }
+  return problems;
+};
+
 const cityProblems = (city: Fields): string[] => {
   const problems = unknownFields(city, CITY_FIELDS);
   if (!isText(city.id) || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(city.id)) {
     problems.push("id must be lower case letters, digits and hyphens");
   }
-  if (!isText(city.city_name)) problems.push("city_name is missing");
+  if (!isText(city.city_name) || city.city_name !== city.city_name.trim()) {
+    problems.push("city_name is missing or has a space at an end");
+  }
   if (typeof city.description !== "string") problems.push("description is missing (it may be empty)");
   if (typeof city.color !== "string" || !/^#[0-9a-f]{6}$/i.test(city.color)) {
     problems.push("color must be # and six hex digits");
@@ -37,12 +66,12 @@ const cityProblems = (city: Fields): string[] => {
   return problems;
 };
 
-export const travelProblems = (data: { locations: object[]; arcs?: object[] }): string[] => {
-  const problems: string[] = [];
+export const travelProblems = (data: object): string[] => {
+  const page = data as Fields;
+  const problems = [...pageProblems(page, TRAVEL_FIELDS, ["locations", "arcs"]), ...globeProblems(page.globe_config)];
   const ids = new Set<unknown>();
   const names = new Set<unknown>();
-  for (const item of data.locations) {
-    const city = item as Fields;
+  for (const city of listOf(page.locations)) {
     const label = `city ${String(city.city_name ?? city.id)}`;
     problems.push(...cityProblems(city).map((problem) => `${label}: ${problem}`));
     if (ids.has(city.id)) problems.push(`${label}: repeated id "${String(city.id)}"`);
@@ -52,8 +81,7 @@ export const travelProblems = (data: { locations: object[]; arcs?: object[] }): 
   }
 
   const arcs = new Set<string>();
-  for (const item of data.arcs ?? []) {
-    const arc = item as Fields;
+  for (const arc of listOf(page.arcs)) {
     const label = `arc ${String(arc.startCity)} to ${String(arc.endCity)}`;
     problems.push(...unknownFields(arc, ARC_FIELDS).map((problem) => `${label}: ${problem}`));
     // The globe drops an arc whose city it can't find, without an error.
@@ -85,22 +113,33 @@ const entryProblems = (entry: Fields, inPublic: (path: string) => boolean): stri
   if (!(TimelineItemTypes as unknown[]).includes(entry.type)) {
     problems.push(`type "${String(entry.type)}" is not one of ${TimelineItemTypes.join(", ")}`);
   }
-  const link = entry.infolink ?? undefined;
-  if (link !== undefined && !(typeof link === "string" && (/^https?:\/\//.test(link) || inPublic(link)))) {
-    problems.push(`infolink "${String(link)}" is not a web address or a file in public/`);
+  for (const key of ["subtitle", "details", "timestamp"]) {
+    if (!isOptionalText(entry[key])) problems.push(`${key} must be text`);
   }
-  for (const highlight of (entry.highlights ?? []) as object[]) {
-    problems.push(...unknownFields(highlight, HIGHLIGHT_FIELDS).map((problem) => `highlight: ${problem}`));
+  const link = entry.infolink ?? undefined;
+  if (link !== undefined && !(typeof link === "string" && (/^https?:\/\//.test(link) || (link.startsWith("/") && inPublic(link))))) {
+    problems.push(`infolink "${String(link)}" is not a web address, or a file in public/ whose path starts with /`);
+  }
+  if (!Array.isArray(entry.highlights ?? [])) problems.push("highlights must be a list");
+  for (const highlight of listOf(entry.highlights)) {
+    const unknown = unknownFields(highlight, HIGHLIGHT_FIELDS);
+    problems.push(...unknown.map((problem) => `highlight: ${problem}`));
+    const texts = [highlight.title, highlight.subtitle];
+    if (unknown.length === 0 && (!texts.every(isOptionalText) || !texts.some(isText))) {
+      problems.push("highlight needs a title or subtitle, as text");
+    }
   }
   return problems;
 };
 
-export const journeyProblems = (
-  data: { timeline: object[] },
-  inPublic: (path: string) => boolean,
-): string[] =>
-  data.timeline.flatMap((item, index) => {
-    const entry = item as Fields;
-    const label = `entry ${index + 1} (${String(entry.title || entry.year || "untitled")})`;
-    return entryProblems(entry, inPublic).map((problem) => `${label}: ${problem}`);
-  });
+/** `inPublic` says whether a path such as "/pdf/cv.pdf" is a file in public/. */
+export const journeyProblems = (data: object, inPublic: (path: string) => boolean): string[] => {
+  const page = data as Fields;
+  return [
+    ...pageProblems(page, JOURNEY_FIELDS, ["timeline"]),
+    ...listOf(page.timeline).flatMap((entry, index) => {
+      const label = `entry ${index + 1} (${String(entry.title || entry.year || "untitled")})`;
+      return entryProblems(entry, inPublic).map((problem) => `${label}: ${problem}`);
+    }),
+  ];
+};
