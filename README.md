@@ -40,6 +40,7 @@ npm run preview
 | `npm run dev` | Start dev server with HMR |
 | `npm run build` | Build for production |
 | `npm run preview` | Preview production build |
+| `npm run check` | Lint, unit tests, type check and build |
 | `npm test` | Run the unit tests |
 | `npm run smoke` | Run the browser tests against the build |
 | `npm run deploy` | Publish to GitHub Pages from your own machine |

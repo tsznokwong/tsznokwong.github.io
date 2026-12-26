@@ -1,7 +1,7 @@
 # Agentic SDLC for the website: design
 
 Date: 2026-12-25
-Status: approved by the owner on 2026-12-25; PRs 1 and 2 delivered
+Status: approved by the owner on 2026-12-25; PRs 1 to 3 delivered
 Size: large (process, CI and merge rules), delivered as six PRs
 
 ## Intent
@@ -185,8 +185,8 @@ alone.
 | `docs/sdlc.md` | The steps above, and the lane rules in full |
 | `docs/roadmap.md` | Next, Shipped, Known follow-ups |
 | `.github/pull_request_template.md` | What and why, the owner's request, checks, review, decisions |
-| `scripts/check.ts`, `scripts/commits.ts` | `npm run check`, and the commit rules for CI |
-| `src/assets/data/data.test.ts` | The data test |
+| `biome.json`, `scripts/commit-rules.ts` | The linter, and the commit rules for CI |
+| `scripts/page-data.ts` | The data rules, run by the test beside it |
 | `scripts/change-lane.ts`, `scripts/agent-automerge.ts` | The lane rules and the merge decision, both with tests |
 
 **The data test** covers what the type check can't, because the pages cast the
