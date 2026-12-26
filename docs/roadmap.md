@@ -8,9 +8,11 @@ history has them. How rows are added and removed is in `docs/sdlc.md` §7 and §
 The agentic SDLC, designed in
 `docs/superpowers/specs/2026-12-25-agentic-sdlc-design.md`:
 
-1. **Switch on** automatic merging for content, after three dry-run reports in a
+1. **Settle how a cloud session records a review.** It can't set the commit
+   status the dry run looks for (ADR 0019).
+2. **Switch on** automatic merging for content, after three dry-run reports in a
    row that the owner agrees with, then for small changes after three more.
-2. **Optional:** screenshots of the home and journey pages, before against
+3. **Optional:** screenshots of the home and journey pages, before against
    after, on each PR.
 
 ## Known follow-ups

@@ -35,6 +35,10 @@ branch rules let a workflow's token merge.
 - The owner still merges everything. Switching on needs its own PR and ADR,
   after three reports in a row that the owner agrees with. Each PR's Review
   section records its report and the owner's answer.
+- **A cloud session can't set the status.** It was tried on this change and
+  refused with a 403. PRs from cloud sessions are reported as not reviewed, and
+  would wait for the owner. How such a session records a review has to be settled
+  before switching on.
 - The status shows which commit was approved, not that the review was
   independent: the session that wrote the change records it.
 - Each report includes GitHub's own view of whether the PR could merge, which is

@@ -123,6 +123,10 @@ A change to docs alone needs none of these commands: CI runs them.
      -f state=success -f context=agent-review -f description="Reviewed by a fresh agent"
    ```
 
+   Cloud sessions can't do this: their GitHub access refuses to write a commit
+   status (tried on 2026-12-26). Say so in the PR's Review section instead, and
+   don't look for a way round it.
+
    Never record it for a commit the reviewer didn't read, or without a reviewer.
    A large PR doesn't need it.
 6. Check that CI passes. For a content or small PR, also read the dry run's
