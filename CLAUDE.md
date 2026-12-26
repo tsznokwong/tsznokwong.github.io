@@ -23,6 +23,8 @@ build: never edit it by hand.
 
 - **Never invent a fact about the owner.** Dates, job titles, places and
   achievements come from the owner's words, which the PR quotes.
+- **The owner reads new wording before it goes live,** unless they gave or picked
+  the exact text, or the change only fixes grammar or spelling.
 - **This repo is public,** and so are its branches, PRs and docs. Never commit
   a secret, a private detail, or anything from the owner's other projects. An
   unfixed security problem goes to the owner directly, not into a public file.

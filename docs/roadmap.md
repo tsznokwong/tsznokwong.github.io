@@ -10,8 +10,9 @@ The agentic SDLC, designed in
 
 1. **Switch on** automatic merging for content, after three dry-run reports in a
    row that the owner agrees with, then for small changes after three more.
-   Small changes also need a reviewer that runs apart from the session that wrote
-   the change (ADR 0019).
+   The count restarts when the owner disagrees, as on #378. Small changes also
+   need a reviewer that runs apart from the session that wrote the change (ADR
+   0019).
 2. **Optional:** screenshots of the home and journey pages, before against
    after, on each PR.
 

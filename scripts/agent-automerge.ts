@@ -9,7 +9,7 @@ import { type ChangedFile, changeLane, type Lane } from "./change-lane.ts";
 type RequiredCheck = { context: string; integration_id?: number };
 type CheckRun = { name: string; app: { id: number }; conclusion: string | null };
 
-type Verdict = "approved" | "changes needed";
+type Verdict = "approved" | "changes needed" | "owner reads first";
 
 export type Facts = {
   draft: boolean;
@@ -26,7 +26,7 @@ export type Decision = { lane: Lane; blockers: string[]; draft: boolean };
 
 // The first line of the PR review a session posts (docs/sdlc.md §5). A commit
 // status would say it better, but cloud sessions can't set one (ADR 0019).
-const VERDICT = /^agent-review: (approved|changes needed)\r?(\n|$)/;
+const VERDICT = /^agent-review: (approved|changes needed|owner reads first)\r?(\n|$)/;
 const FAILURE_LABEL = "deploy-smoke-failure";
 
 export const decide = (facts: Facts): Decision => {
@@ -46,6 +46,7 @@ export const decide = (facts: Facts): Decision => {
   }
   if (!facts.review) blockers.push("this commit has no agent review");
   if (facts.review === "changes needed") blockers.push("the agent review asked for changes");
+  if (facts.review === "owner reads first") blockers.push("the owner reads the wording first");
   if (behindBy > 0) blockers.push(`${behindBy} commits behind development`);
   if (facts.deployFailureOpen) blockers.push(`a ${FAILURE_LABEL} issue is open`);
   return { lane, blockers, draft: facts.draft };

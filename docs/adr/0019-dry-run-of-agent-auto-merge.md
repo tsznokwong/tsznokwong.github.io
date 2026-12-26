@@ -36,6 +36,11 @@ branch rules let a workflow's token merge.
   public repos by default since 2026-12-02: its first run ended in
   `startup_failure`. Changed on 2026-12-26, over allowing that event in the
   repo's settings, because the block protects every other workflow too.
+- **Wording a session chose waits for the owner,** unless it only fixes grammar
+  or spelling. The owner asked for this on 2026-12-26, after the dry run would
+  have merged #378, a polish of the home page they hadn't read. The reviewer
+  decides, through a third verdict, `agent-review: owner reads first`, over a
+  rule in the script, because a script can't tell grammar from meaning.
 - **It looks at every open PR on each run,** over working out which PR an event
   is about, because the events name it in different ways, or not at all.
 - **It runs only what is on `development`,** never a PR's copy, so a PR can't
