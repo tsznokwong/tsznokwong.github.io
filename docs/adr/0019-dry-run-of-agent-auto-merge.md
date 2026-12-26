@@ -24,7 +24,8 @@ branch rules let a workflow's token merge.
 - **It looks at every open PR on each run,** over working out which PR an event
   is about, because the events name it in different ways, or not at all.
 - **It runs only what is on `development`,** never a PR's copy, so a PR can't
-  loosen the rules that judge it. It doesn't look into PRs by others or from
+  loosen the rules that judge it. A manual run from another branch is skipped.
+  It doesn't look into PRs by others or from
   forks.
 - **It reads the required checks from the branch rules,** over a list in the
   script, because the two would drift apart.
@@ -32,7 +33,8 @@ branch rules let a workflow's token merge.
 ## Consequences
 
 - The owner still merges everything. Switching on needs its own PR and ADR,
-  after three reports in a row that the owner agrees with.
+  after three reports in a row that the owner agrees with. Each PR's Review
+  section records its report and the owner's answer.
 - The status shows which commit was approved, not that the review was
   independent: the session that wrote the change records it.
 - Each report includes GitHub's own view of whether the PR could merge, which is

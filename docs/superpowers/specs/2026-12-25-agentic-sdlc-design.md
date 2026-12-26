@@ -76,7 +76,7 @@ does that. A small change must also:
 - add no dependency, public interface, rule or process step.
 
 If either the script or the reviewer says large, it is large. The script ignores
-a change that only adds or deletes Known follow-ups rows in `docs/roadmap.md`.
+a change that only adds, or only deletes, Known follow-ups rows in `docs/roadmap.md`.
 
 **Tried on history.** These file rules, run on the 37 owner PRs merged in 2026,
 give 4 content, 2 small and 31 large. Both small ones only touched the README.

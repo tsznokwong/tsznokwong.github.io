@@ -86,7 +86,7 @@ src/
   main.tsx        # Entry point
 public/           # Static files (icons, PDFs, manifest)
 e2e/              # Browser tests
-scripts/          # Build and deployment tooling
+scripts/          # Build, check, merge and deployment tooling
 docs/             # Process, decisions, runbooks, roadmap
 ```
 
