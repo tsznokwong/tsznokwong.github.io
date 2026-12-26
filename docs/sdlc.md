@@ -113,8 +113,9 @@ A change to docs alone needs none of these commands: CI runs them.
    Repeat until a round needs no change. In a large change, a typo or a fix made
    exactly as the reviewer wrote it needs no other look. In a content or small
    change every commit does, because the next step approves one exact commit.
-4. Write the PR's Review section: what was fixed, what was not and why, and
-   the last commit the reviewer read.
+4. Draft the PR's Review section: what was fixed, what was not and why, and the
+   last commit the reviewer read. For a large PR, put it in the description now.
+   For a content or small PR, not yet.
 5. For a content or small PR, post the reviewer's verdict as a PR review of the
    exact commit it read. The first line has to be `agent-review: approved`, or
    `agent-review: changes needed`:
@@ -130,8 +131,8 @@ A change to docs alone needs none of these commands: CI runs them.
    for a commit it didn't read, or without a reviewer. The review is public and
    appears under the owner's name. A large PR doesn't need one.
 
-   Then fill in the PR's Review section: editing the description is what starts
-   the dry run.
+   Then put the Review section in the PR's description. Do this after posting
+   the review: that edit is what starts the dry run.
 6. Check that CI passes. For a content or small PR, also read the dry run's
    report, once a run newer than that edit has finished:
 

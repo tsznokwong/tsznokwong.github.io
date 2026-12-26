@@ -24,6 +24,7 @@ jobs:
   report:
     if: >-
       (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/development') &&
+      (github.event_name != 'pull_request_target' || github.event.pull_request.user.login == github.repository_owner) &&
       (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request')
     # On the job, not the workflow: a run that is skipped must not push out one
     # that is waiting.

@@ -251,7 +251,7 @@ PRs 1 to 3 are useful even if auto-merge is never switched on.
 - [auto] a lane computed from files over one declared in the PR because a wrong or careless claim would otherwise reach the live site
 - [auto] any edit to an existing test's lines makes a PR large over trusting the reviewer to spot it because weakening a test is the easiest way to pass
 - [user] the review recorded as a PR review over a commit status because cloud sessions can't set a status (ADR 0019, 2026-12-26)
-- [auto] a record tied to one commit over a line in the PR description because it belongs to one commit and expires with the next push
+- [auto] a record tied to one commit over a line in the PR description because it expires with the next push
 - [auto] our own merge step over GitHub's auto-merge because GitHub's can stay armed after a new, unreviewed commit
 - [auto] the workflow's token plus a deploy started by name over the existing App's key because it leaves no extra long-lived key in the Actions secrets
 - [auto] squash for automatic merges over merge commits because the undo is a plain revert (ADR 0004)

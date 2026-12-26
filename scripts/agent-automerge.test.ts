@@ -103,6 +103,11 @@ describe("evaluatePulls", () => {
     expect((await evaluatePulls(get, "owner/site")).lines[0]).toMatch(/would wait: this commit has no agent review \(/);
   });
 
+  it("keeps an approval when the owner comments after it", async () => {
+    const { get } = api([pull(7, "owner")], { "pulls/7/reviews?per_page=100": [review("approved"), review("x", { body: "Thanks" })] });
+    expect((await evaluatePulls(get, "owner/site")).lines[0]).toMatch(/content: would merge/);
+  });
+
   it("lets a later review overrule an approval", async () => {
     const { get } = api([pull(7, "owner")], { "pulls/7/reviews?per_page=100": [review("approved"), review("changes needed")] });
     expect((await evaluatePulls(get, "owner/site")).lines[0]).toMatch(/asked for changes/);

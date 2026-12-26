@@ -3,7 +3,8 @@
 Status: accepted
 Date: 2026-12-26
 Provenance: user-directed (content and small changes are to merge themselves
-after a review); the details are autonomous
+after a review, and the session posts its reviewer's verdict to start with); the
+other details are autonomous
 
 ## Context
 
